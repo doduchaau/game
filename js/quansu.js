@@ -29,13 +29,14 @@
   const kieng = (a, b) => KIENG.has(a + '-' + b);
 
   W.milInit = function (S) {
-    if (!S.mil) S.mil = { luc: Object.fromEntries(Object.keys(W.ARMS).map(k => [k, 32 + rnd(S) * 26])), tech: { lq: 0, hq: 0, kq: 0, pk: 0, tm: 0 }, sang: 50, nguon: {}, don: [], cd: {} };
+    const vn = S.country === 'vn';
+    if (!S.mil) S.mil = { luc: Object.fromEntries(Object.keys(W.ARMS).map(k => [k, clamp((32 + rnd(S) * 26) * (vn ? 1.3 : 1))])), tech: { lq: 0, hq: 0, kq: 0, pk: 0, tm: 0 }, sang: clamp(50 * (vn ? 1.3 : 1)), nguon: {}, don: [], cd: {} };
     S.vk = S.vk || {}; S.minh = S.minh || []; S.wars = S.wars || []; if (S.war === undefined) S.war = null;
-    for (const f in S.world) { const w = S.world[f]; if (w.mil === undefined) w.mil = 30 + rnd(S) * 45; if (w.cang === undefined) w.cang = 0; if (w.hn === undefined) w.hn = rnd(S) < .22; }
+    for (const f in S.world) { const w = S.world[f]; if (w.mil === undefined) w.mil = clamp((30 + rnd(S) * 45) * (f === 'vn' ? 1.3 : 1)); if (w.cang === undefined) w.cang = 0; if (w.hn === undefined) w.hn = rnd(S) < .22; }
   };
   W.avgLuc = S => Object.keys(W.ARMS).reduce((a, k) => a + S.mil.luc[k] * W.ARMS[k][1], 0);
   // Ngân sách quốc phòng cần có để nuôi lực lượng hiện tại, % GDP
-  W.milNeed = S => 1.2 + W.avgLuc(S) / 32;
+  W.milNeed = S => (1.2 + W.avgLuc(S) / 32) * (S.country === 'vn' ? .77 : 1);
   W.power = S => { const raw = Object.keys(W.ARMS).reduce((a, k) => a + S.mil.luc[k] * (1 + S.mil.tech[k] * .14) * W.ARMS[k][1], 0); return raw * (.55 + S.mil.sang / 110) * (.72 + S.qd / 210); };
   W.foePower = (S, f) => S.world[f].mil * (.8 + S.world[f].eco / 260);
   W.allyPower = S => S.minh.reduce((a, f) => a + W.foePower(S, f) * .13, 0);
@@ -112,6 +113,7 @@
     for (const g of Object.keys(S.world)) if (g !== f) S.world[g].rel = clamp(S.world[g].rel - (ta ? 8 : -2));
     S.minh = S.minh.filter(x => x !== f); S.deals = S.deals.filter(x => x !== f); S.world[f].rel = 3; S.world[f].cang = 100;
     S.war = { f, m: S.m, ta, tran: ta ? 8 : -8, met: ta ? 12 : 0, the: 'giu', ton: 0, tond: 0, hist: [ta ? 8 : -8] };
+    for (const x of [...S.queue, ...S.desk, ...S.brief]) if ((x.F === f || x.F2 === f) && W.lib[x.id].chuoi && S.chuoi && S.chuoi[W.lib[x.id].chuoi]) S.chuoi[W.lib[x.id].chuoi].huy = true;
     S.queue = S.queue.filter(x => x.F !== f && x.F2 !== f); S.desk = S.desk.filter(d => d.F !== f && d.F2 !== f); S.brief = S.brief.filter(d => d.F !== f && d.F2 !== f);
     act(S, ta ? 'qd+3 tr-7 tin-3 inf+5' : 'all+5 tin+5 qd+6 qh+6 inf+5'); S.mil.don = S.mil.don.filter(d => d.src !== f);
   }
@@ -172,10 +174,10 @@
   }
 
   W.milStep = function (S, rep) {
-    W.milInit(S); const M = S.mil, need = W.milNeed(S);
+    W.milInit(S); const M = S.mil, need = W.milNeed(S), vn = S.country === 'vn';
     // Trang bị cũ đi, mức sẵn sàng theo ngân sách quốc phòng
-    for (const k in M.luc) { const n = M.nguon[k], cut = n && S.world[n] && S.world[n].rel < 35; M.luc[k] = clamp(M.luc[k] - .28 - (cut ? 1 : 0), 4, 100); if (cut && !M.cd['lk' + k]) { M.cd['lk' + k] = 1e6; rep.notes.push(`${nm(n)} ngừng giao linh kiện. ${W.ARMS[k][0]} bắt đầu thiếu phụ tùng.`); } if (!cut) delete M.cd['lk' + k]; }
-    M.sang = clamp(M.sang + (clamp(52 + (S.sp.qp - need) * 22 + (S.min[W.leadMin(S.country, 'qp')].cap - 50) * .3, 8, 95) - M.sang) * .1);
+    for (const k in M.luc) { const n = M.nguon[k], cut = n && S.world[n] && S.world[n].rel < 35; M.luc[k] = clamp(M.luc[k] - .28 * (vn ? .7 : 1) - (cut ? 1 : 0), 4, 100); if (cut && !M.cd['lk' + k]) { M.cd['lk' + k] = 1e6; rep.notes.push(`${nm(n)} ngừng giao linh kiện. ${W.ARMS[k][0]} bắt đầu thiếu phụ tùng.`); } if (!cut) delete M.cd['lk' + k]; }
+    M.sang = clamp(M.sang + (clamp((52 + (S.sp.qp - need) * 22 + (S.min[W.leadMin(S.country, 'qp')].cap - 50) * .3) * (vn ? 1.3 : 1), 8, 95) - M.sang) * .1);
     for (const d of M.don) d.left--;
     for (const d of M.don.filter(x => x.left <= 0)) {
       const bad = rnd(S) < S.tn / 420; M.luc[d.br] = clamp(M.luc[d.br] + d.them * (bad ? .5 : 1)); if (d.src === 'noi') delete M.nguon[d.br]; else M.nguon[d.br] = d.src;

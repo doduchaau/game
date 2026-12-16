@@ -1,5 +1,5 @@
 // Mở ngay bản đã lưu, không chờ mạng. Mỗi lần sửa game PHẢI tăng số ở KHO: máy người chơi sẽ tải trọn bản mới ở nền và dùng từ lần mở sau.
-const KHO = 'wls-7';
+const KHO = 'wls-9';
 const TEP = [
   './',
   'index.html',
@@ -15,6 +15,7 @@ const TEP = [
   'js/content-chientranh.js',
   'js/content-quansu.js',
   'js/content-bovoibo.js',
+  'js/content-chuoi.js',
   'js/content-trongnuoc.js',
   'js/content-bonganh.js',
   'js/content-quocgia.js',

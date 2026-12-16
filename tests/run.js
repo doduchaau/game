@@ -1,6 +1,6 @@
 // Chạy: node game/tests/run.js [số ván]. Kiểm tra nội dung, tính nhất quán, độ đa dạng và cân bằng.
 const path = require('path'), js = f => require(path.join(__dirname, '../js', f));
-['countries', 'bonganh', 'thamquyen', 'engine', 'quansu', 'tancong', 'content-trongnuoc', 'content-bonganh', 'content-quocgia', 'content-quocsach', 'content-daisu', 'content-nuocngoai', 'content-chientranh', 'content-quansu', 'content-bovoibo'].forEach(f => js(f + '.js'));
+['countries', 'bonganh', 'thamquyen', 'engine', 'quansu', 'tancong', 'content-trongnuoc', 'content-bonganh', 'content-quocgia', 'content-quocsach', 'content-daisu', 'content-nuocngoai', 'content-chientranh', 'content-quansu', 'content-bovoibo', 'content-chuoi'].forEach(f => js(f + '.js'));
 const W = globalThis.WLS, N = +process.argv[2] || 300, errs = [...W.parseErrors], lib = Object.values(W.lib);
 const bad = m => errs.push(m), D = { n: 0, ok: 0 }; // D: thống kê lệnh tấn công
 // 1. Nội dung
@@ -10,7 +10,12 @@ for (const s of lib) {
   if (!W.TYPES[s.type]) bad(`${s.id}: kiểu ${s.type}`);
   if (!'+-0'.includes(s.tone)) bad(`${s.id}: sắc thái ${s.tone}`);
   if (!W.ROLES[W.roleOf(s)]) bad(`${s.id}: mảng bộ ngành ${s.bo}`);
-  if (s.opts.length !== 3) bad(`${s.id}: ${s.opts.length} phương án`);
+  if (s.chuoi) {
+    if (s.chang === 1 && (!s.tenChuoi || !s.sau || s.opts.length !== 3)) bad(`${s.id}: chặng 1 sai cấu trúc`);
+    if (s.chang === 2 && (!s.mo || s.mo.length !== 3 || !s.sau || s.opts.length !== 3)) bad(`${s.id}: chặng 2 sai cấu trúc`);
+    if (s.chang === 3 && (!s.mo || s.mo.length !== 3 || !s.sau || s.opts.length !== 2 || !s.optsC1 || s.optsC1.length !== 3)) bad(`${s.id}: chặng 3 sai cấu trúc`);
+    if (s.chang === 4 && (!s.mo || s.mo.length !== 3 || s.sau || s.opts.length !== 3 || !s.ket || s.ket.length !== 3)) bad(`${s.id}: chặng 4 sai cấu trúc`);
+  } else if (s.opts.length !== 3) bad(`${s.id}: ${s.opts.length} phương án`);
   if (s.vs) { const r = W.roleOf(s); if (!W.ROLES[s.vs] || s.vs === r) bad(`${s.id}: bộ thứ hai ${s.vs}`); if (!s.noiA || !s.noiB) bad(`${s.id}: thiếu lý lẽ của một bên`);
     const n = W.countries.filter(c => W.leadMin(c.id, r) !== W.leadMin(c.id, s.vs)).length; if (n < 10) bad(`${s.id}: chỉ ${n} nước có hai bộ riêng`);
     if (W.levelOf(s) !== 'qg') bad(`${s.id}: việc hai bộ phải lên bàn người đứng đầu`);
@@ -19,7 +24,7 @@ for (const s of lib) {
   const txt = JSON.stringify(s);
   for (const m of txt.matchAll(/\{(\w+)\}/g)) if (!NAMES.has(m[1])) bad(`${s.id}: biến {${m[1]}}`);
   if (/\{C\}/.test(txt) !== s.causes.length > 0) bad(`${s.id}: {C} và danh sách nguyên nhân không khớp`);
-  for (const o of s.opts) for (const x of [o, o.fail].filter(Boolean)) {
+  for (const o of [...s.opts, ...(s.optsC1 || []), ...(s.ket || [])]) for (const x of [o, o.fail].filter(Boolean)) {
     if (!x.res) bad(`${s.id}: thiếu kết quả`);
     for (const e of x.eff) { if (e.k === '#') tags.add(e.tag); else if (e.k === '>') queued.add(e.id); else if (!W.KEYS.includes(e.k)) bad(`${s.id}: hiệu ứng ${e.k}`); }
   }
@@ -54,16 +59,17 @@ function play(i, bot, cap = 360) {
   const seen = {}, doms = {}, types = {}, F = {}; let n = 0, r = i + 1; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
   const note = () => { for (const d of S.desk) if (W.lib[d.id].vs) { S.bb = (S.bb || 0) + 1; if (!(d.b2 >= 0) || d.b2 === d.b || d.noi.length !== 2 || /[{}]|undefined/.test(d.noi.join())) bad('Hồ sơ hai bộ sai: ' + d.id); } S.nd = (S.nd || 0) + S.desk.length; S.nb = (S.nb || 0) + S.brief.length; for (const d of S.desk) if (W.levelOf(W.lib[d.id]) !== 'qg') bad('Việc cấp bộ lọt lên bàn: ' + d.id); for (const d of S.brief) if (W.levelOf(W.lib[d.id]) !== 'bo' || !(d.plan >= 0)) bad('Việc quốc gia bị giao cho bộ: ' + d.id); for (const d of [...S.desk, ...S.brief]) { const s = W.lib[d.id]; n++; seen[d.id] = (seen[d.id] || 0) + 1; doms[s.dom] = (doms[s.dom] || 0) + 1; types[s.type] = (types[s.type] || 0) + 1; if (d.F) F[d.F] = 1;
     if (S.m < 48) (S.t48 = S.t48 || {})[d.id] = (S.t48[d.id] || 0) + 1;
-    if (/[{}\[\]]|undefined/.test(d.title + d.text + d.opts.join())) bad('Văn bản lỗi: ' + d.id + ' ' + d.text); } };
+    if (/[{}\[\]]|undefined/.test(d.title + d.text + d.opts.join())) bad('Văn bản lỗi: ' + d.id + ' ' + d.text); }
+    for (const [ck, ch] of Object.entries(S.chuoi || {})) if (!ch.xong && !ch.huy && !S.queue.some(q => q.id === ch.nextId) && !S.desk.some(d => d.id === ch.nextId)) bad('Chuỗi bị đứt: ' + ck); };
   note();
   while (!S.over && S.m < cap) {
     for (const d of S.desk) { const y = W.advice(S, d).find(a => a.b === d.b); if (y && y.yes !== d.plan) bad('Bộ trưởng tự mâu thuẫn: ' + d.id); }
     for (const d of [...S.desk]) {
-      const o = W.lib[d.id].opts; let k = Math.floor(rnd() * 3);
+      const o = W.optsOf(W.lib[d.id], d); let k = Math.floor(rnd() * 3);
       if (bot === 'kheo') k = o.map(score).reduce((b, x, j, a) => x > a[b] ? j : b, 0);
       if (bot === 'bo') continue;
-      if (bot === 'giao' || (bot === 'ngau' && rnd() < .25)) { const s0 = S.slots, r = W.delegate(S, d.uid); if (!r || S.slots !== s0 || S.desk.includes(d) || /[{}\[\]]|undefined|NaN/.test(r.text)) bad('Giao bộ trưởng lỗi ' + d.id); continue; }
-      const res = W.resolve(S, d.uid, k); if (res && /[{}\[\]]|undefined/.test(res.text)) bad('Kết quả lỗi: ' + d.id + ' ' + res.text);
+      if (bot === 'giao' || (bot === 'ngau' && rnd() < .25)) { const s0 = S.slots, r = W.delegate(S, d.uid); if (!r || S.slots !== s0 || S.desk.includes(d) || /[{}\[\]]|undefined|NaN/.test(r.text + (r.ket || ''))) bad('Giao bộ trưởng lỗi ' + d.id); continue; }
+      const res = W.resolve(S, d.uid, k); if (res && /[{}\[\]]|undefined/.test(res.text + (res.ket || ''))) bad('Kết quả lỗi: ' + d.id + ' ' + res.text);
     }
     if (bot === 'kheo') {
       if (S.inf > 8) W.doAction(S, 'thatchat'); if (S.qd < 55) W.doAction(S, 'quandoi'); if (S.tn > 35) W.doAction(S, 'chongtn'); W.doAction(S, 'phatbieu');
@@ -127,8 +133,8 @@ const c = W.newGame({ name: 'x', address: 'Ngài', country: 'jp', gov: 'pres', s
 for (let i = 0; i < 30; i++) { W.endMonth(c); W.endMonth(d); } if (JSON.stringify(c) !== JSON.stringify(d)) bad('Lưu/tải làm đổi diễn biến');
 console.log('Lệnh tấn công của máy chơi thử:', JSON.stringify(D));
 console.log(`Thẩm quyền: ${lib.filter(s => W.levelOf(s) === 'qg').length} việc tầm quốc gia, ${lib.filter(s => W.levelOf(s) === 'bo').length} việc cấp bộ`);
-const own = lib.filter(s => s.own).length, ng = lib.filter(s => s.dom === 'ng').length;
-console.log(`Nội dung: ${lib.length} tình huống = ${lib.length - own - ng} trong nước + ${own} riêng từng nước + ${ng} đối ngoại; ${lib.reduce((x, s) => x + s.opts.length, 0)} phương án; ${queued.size + used.size} mối nối hậu quả`);
+const own = lib.filter(s => s.own).length, ng = lib.filter(s => s.dom === 'ng').length, chainLinks = lib.filter(s => s.chuoi && s.sau).length;
+console.log(`Nội dung: ${lib.length} tình huống = ${lib.length - own - ng} trong nước + ${own} riêng từng nước + ${ng} đối ngoại; ${lib.reduce((x, s) => x + s.opts.length + (s.optsC1 ? s.optsC1.length : 0), 0)} phương án; ${queued.size + used.size + chainLinks} mối nối hậu quả`);
 const cover = Object.fromEntries(Object.keys(W.ROLES).map(r => [r, 0])); for (const s of lib) cover[W.roleOf(s)]++;
 console.log(`Bộ ngành: ${Object.values(W.MIN).flat().length} cơ quan ở ${ids.length} nước, ${W.ORDERS.length} chỉ thị. Tình huống theo mảng: ${Object.entries(cover).sort((a, b) => a[1] - b[1]).map(([r, n]) => `${W.ROLES[r][0]} ${n}`).join('; ')}`);
 console.log(errs.length ? 'LỖI:\n' + [...new Set(errs)].slice(0, 40).join('\n') : 'Không có lỗi.'); process.exitCode = errs.length ? 1 : 0;

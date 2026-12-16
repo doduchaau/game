@@ -890,7 +890,7 @@ Các nhà khoa học chia hai phe: ấp bằng máy, hay để chim tự ấp. C
 -- 40 | mt-3 all-1 | Một đêm gió. Sáng ra, nhiều người đến muộn chỗ làm.
 - Xin ghép đôi với chim ở vườn thú nước khác | world+3 bud-1 | Con chim nước ngoài đến bằng ghế hạng nhất.
 
-@ch_chim3 nn hg - bo:nn sau:9
+@ch_chim3 kt hg - bo:nn sau:9
 Ba trăm con chim và một cánh đồng
 1: Chim nuôi bằng máy được thả, và chúng đi theo tiếng người hát.
 2: Cả đàn đã học bay ngay trước ống kính.
@@ -915,7 +915,7 @@ Loài chim đã ra khỏi danh sách nguy cấp. Ngân hàng muốn in hình nó
 =2 mt+1 bud-1 | Trung tâm nuôi nay chăm 11 loài khác, nhờ học được một điều: hãy hỏi chúng nhớ gì.
 =3 dn+3 tl+2 | Căn hộ quanh ống khói đắt nhất thành phố. Bốn giờ sáng rất ồn.
 
-@ch_sau1 nn kh - bo:nn sau:3
+@ch_sau1 kt kh - bo:nn sau:3
 Loài sâu không ngủ
 N: Dịch sâu
 Một loài sâu lạ ăn hết 4.000 héc ta lương thực trong một tuần. Nông dân nói ban đêm nghe được tiếng chúng nhai.
@@ -945,7 +945,7 @@ Phòng thí nghiệm có giống cây mới mà sâu không ăn. Công ty làm r
 -2 Cho gieo trên những cánh đồng đã cháy | nd+4 gro+2~10 | Đất tro tốt đến mức cây mọc lệch hàng.
 -3 Nhân rộng đàn kiến, không cần giống mới | mt+4 nd+3 bud-1 | Sách hướng dẫn nuôi kiến bán chạy thứ nhì trong năm.
 
-@ch_sau4 nn tt + bo:nn
+@ch_sau4 vh tt + bo:nn
 Lễ tạ mùa
 1: Những túi hạt giống của nhà nước đã đến mọi làng.
 2: Giống mới phủ khắp nơi, và công ty vừa xây trụ sở 40 tầng.

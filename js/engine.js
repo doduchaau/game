@@ -46,16 +46,30 @@
       const own = rest.filter(x => x.startsWith('own:')).map(x => x.slice(4))[0];
       const bo = rest.filter(x => x.startsWith('bo:')).map(x => x.slice(3))[0];
       const cap = rest.filter(x => x.startsWith('cap:')).map(x => x.slice(4))[0], cq = rest.filter(x => x.startsWith('cq:')).map(x => x.slice(3).replace(/_/g, ' '))[0];
-      const s = { id, dom, type, tone, own, bo, cap, cq, vs: rest.filter(x => x.startsWith('vs:')).map(x => x.slice(3))[0], conds: rest.filter(x => !/^(own|bo|cap|cq|vs):/.test(x)), title: L[1], text: L[2], causes: [], opts: [] };
-      for (const l of L.slice(3)) {
+      const sau = rest.filter(x => x.startsWith('sau:')).map(x => +x.slice(4))[0], cm = id.match(/^ch_([a-z]+)([1-4])$/);
+      const s = { id, dom, type, tone, own, bo, cap, cq, sau, chuoi: cm && cm[1], chang: cm && +cm[2], vs: rest.filter(x => x.startsWith('vs:')).map(x => x.slice(3))[0], conds: rest.filter(x => !/^(own|bo|cap|cq|vs|sau):/.test(x)), title: L[1], text: '', causes: [], opts: [] };
+      let lastOpt = null;
+      for (const l of L.slice(2)) {
+        if (!s.text) {
+          if (l.startsWith('N:')) s.tenChuoi = l.slice(2).trim();
+          else if (/^[123]:/.test(l)) (s.mo = s.mo || [])[+l[0] - 1] = l.slice(2).trim();
+          else s.text = l;
+          continue;
+        }
         if (s.vs && /^[AB]:/.test(l)) s['noi' + l[0]] = l.slice(2).trim();
         else if (l.startsWith('C:')) s.causes = l.slice(2).split(';').map(x => x.trim());
         else if (l.startsWith('-- ')) {
           const p = l.slice(3).split('|').map(x => x.trim());
-          s.opts[s.opts.length - 1].fail = { p: +p[0], eff: parseEff(p[1]), res: p[2] };
+          if (lastOpt) lastOpt.fail = { p: +p[0], eff: parseEff(p[1]), res: p[2] }; else W.parseErrors.push(id + ': dòng lạ ' + l);
         } else if (l.startsWith('- ')) {
           const p = l.slice(2).split('|').map(x => x.trim());
-          s.opts.push({ label: p[0], eff: parseEff(p[1] || ''), res: p[2] });
+          s.opts.push(lastOpt = { label: p[0], eff: parseEff(p[1] || ''), res: p[2] });
+        } else if (/^-[123]\s/.test(l)) {
+          const p = l.slice(3).split('|').map(x => x.trim());
+          (s.optsC1 = s.optsC1 || [])[+l[1] - 1] = lastOpt = { label: p[0], eff: parseEff(p[1] || ''), res: p[2] };
+        } else if (/^=[123]\s/.test(l)) {
+          const p = l.slice(3).split('|').map(x => x.trim());
+          (s.ket = s.ket || [])[+l[1] - 1] = { eff: parseEff(p[0] || ''), res: p[1] };
         } else W.parseErrors.push(id + ': dòng lạ ' + l);
       }
       if (cq) { const m = own && W.MIN[own].find(y => y.name === cq); if (m) s.bo = bo || m.roles[0]; else W.parseErrors.push(`${id}: không có cơ quan "${cq}"`); }
@@ -112,11 +126,11 @@
   };
   W.reformHints = k => effHints(parseEff(W.REFORMS[k].eff), true);
   function minStep(S, rep) {
-    const ap = W.approval(S);
+    const ap = W.approval(S), vn = S.country === 'vn';
     S.min.forEach((m, i) => {
       const T = W.MTRAITS[m.tr], to = (k, v, r) => m[k] = clamp(m[k] + (v - m[k]) * r + (rnd(S) - .5) * 1.6);
-      to('cap', 50 + T.cap + focusLift(S, i) + m.fund * 11 + (m.mor - 50) * .25 - pos(m.tn - 50) * .25, .04); to('tn', S.tn + T.tn, .04);
-      to('mor', 50 + m.fund * 12, .05); to('loyal', 24 + ap * .55 + T.loyal, .04);
+      to('cap', (50 + T.cap + focusLift(S, i) + m.fund * 11 + (m.mor - 50) * .25 - pos(m.tn - 50) * .25) * (vn ? 1.3 : 1), .04); to('tn', (S.tn + T.tn) * (vn ? .7 : 1), .04);
+      to('mor', (50 + m.fund * 12) * (vn ? 1.3 : 1), .05); to('loyal', (24 + ap * .55 + T.loyal) * (vn ? 1.3 : 1), .04);
       const name = W.MIN[S.country][i].name;
       if (m.tn > 62 && rnd(S) < .012) { act(S, 'tin-3 all-1'); m.mor = clamp(m.mor - 8); m.tn = clamp(m.tn - 8); rep.notes.push(`Bê bối tiền bạc ở ${name} lên trang nhất.`); mlog(S, i, 'Bê bối tiền bạc lên trang nhất.'); addLog(S, `Bê bối ở ${name}.`); }
       else if (m.loyal < 24 && rnd(S) < .03) { act(S, 'tin-2 qh-3'); rep.notes.push(`${W.ministerTitle(name)} từ chức giữa buổi họp báo và chỉ trích ${S.address}.`); mlog(S, i, 'Người đứng đầu từ chức.'); addLog(S, `${W.ministerTitle(name)} từ chức.`); newMinister(S, i, pick(S, m.cand)); }
@@ -156,7 +170,7 @@
       tax: { tn: 20, dn: 22, td: 10 }, sp: { qp: 2.5, yt: 5, gd: 5, ht: 4, as: 9, nc: 1, hc: 3 },
       pot: st.pot, gro: st.pot, inf: st.inf, une: st.une, debt: st.debt, rate: Math.max(2, st.inf + 1), eff: 3.5, gdp: 100,
       grp: {}, tin: st.appr, qd: 58, qh: 55, vc: 50, tn: st.tn, mt: 55, shocks: [], delayed: [], queue: [], traces: {},
-      desk: [], seen: {}, count: {}, domSeen: {}, lastTypes: [], lastF: {}, log: [], news: [], hist: [], projects: [], doneProj: [], cd: {},
+      desk: [], seen: {}, count: {}, domSeen: {}, lastTypes: [], lastF: {}, chuoi: {}, log: [], news: [], hist: [], projects: [], doneProj: [], cd: {},
       slots: W.SLOTS, giao: 0, met: false, hyper: 0, coup: 0, coupTries: 0, deals: [], world: {}, rels: {} };
     for (const g in GROUPS) S.grp[g] = clamp(st.appr + (rnd(S) - .5) * 14);
     const j = (x, p) => x * (1 + (rnd(S) - .5) * p);
@@ -165,7 +179,18 @@
     for (const c of others) S.world[c.id] = { eco: 35 + rnd(S) * 45, stab: 45 + rnd(S) * 40, per: pick(S, pk),
       rel: clamp(40 + rnd(S) * 26 + (c.region === me(S).region ? 6 : 0)) };
     for (const a of others) for (const b of others) if (a.id < b.id) S.rels[a.id + b.id] = 25 + rnd(S) * 50;
-    initMin(S, st.tn); if (W.milInit) W.milInit(S); fiscal(S); S.hist.push(snap(S));
+    initMin(S, st.tn);
+    if (cid === 'vn') {
+      S.pot *= 1.3; S.gro = S.pot; S.inf *= .7; S.debt *= .7; S.une = clamp(S.une * .7, 1.5, 45);
+      S.rate = Math.max(2, S.inf + 1); S.eff *= .7;
+      for (const g in GROUPS) S.grp[g] = clamp(S.grp[g] * 1.3);
+      S.tin = clamp(S.tin * 1.3); S.qd = clamp(S.qd * 1.3); S.qh = clamp(S.qh * 1.3); S.vc = clamp(S.vc * 1.3); S.tn = clamp(S.tn * .7); S.mt = clamp(S.mt * 1.3);
+      for (const f in S.world) S.world[f].rel = clamp(S.world[f].rel * 1.3);
+      for (const m of S.min) { m.cap = clamp(m.cap * 1.3); m.mor = clamp(m.mor * 1.3); m.loyal = clamp(m.loyal * 1.3); m.tn = clamp(m.tn * .7); }
+    } else if (S.world.vn) {
+      S.world.vn.eco = clamp(S.world.vn.eco * 1.3, 5, 95); S.world.vn.stab = clamp(S.world.vn.stab * 1.3, 5, 95);
+    }
+    if (W.milInit) W.milInit(S); fiscal(S); S.hist.push(snap(S));
     addLog(S, `${address} ${name} nhậm chức ${W.govs[gov].title} ${me(S).name}.`);
     deal(S);
     return S;
@@ -238,6 +263,7 @@
     const o = t.replace(/\{(\w+)\}/g, (_, k) => r[k] === undefined ? '{' + k + '}' : r[k]);
     return o.replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
   };
+  const optsOf = (s, d) => s.optsC1 ? [...s.opts, s.optsC1[d && d.c1 !== undefined ? d.c1 : 0]] : s.opts;
   function make(S, s, keep) {
     const d = { id: s.id, uid: S.m + '-' + s.id + '-' + Math.floor(rnd(S) * 1e6), ...keep };
     if (s.foreign && !d.F) {
@@ -252,12 +278,15 @@
     if (s.vs) d.b2 = W.leadMin(S.country, s.vs);
     const vd = s.conds.find(c => c.startsWith('vd:')), le = vd && lenhVua(S, vd); if (le) { d.VK = le.k === 'kqcu' ? 'máy bay đời cũ' : W.vkName(le.k).toLowerCase(); d.MT = W.mucTieu(le.k)[le.t].name.toLowerCase(); }
     d.C = s.causes.length ? pick(S, s.causes) : '';
-    d.title = W.fill(S, d, alt(S, s.title)); d.text = W.fill(S, d, alt(S, s.text)); d.opts = s.opts.map(o => W.fill(S, d, alt(S, o.label)));
+    const ch = s.chuoi && (S.chuoi || {})[s.chuoi];
+    if (s.chuoi && s.chang > 1 && ch) d.c1 = ch.c1;
+    const rawText = (s.mo && ch && ch.prev !== undefined ? s.mo[ch.prev] + ' ' : '') + s.text;
+    d.title = W.fill(S, d, alt(S, s.title)); d.text = W.fill(S, d, alt(S, rawText)); d.opts = optsOf(s, d).map(o => W.fill(S, d, alt(S, o.label)));
     if (s.vs) d.noi = [W.fill(S, d, s.noiA), W.fill(S, d, s.noiB)];
     return d;
   }
   function choose(S, used, wantForeign, lv) {
-    let c = Object.values(W.lib).filter(s => W.levelOf(s) === lv && !s.conds.includes('q') && !s.conds.some(c => c.startsWith('vd:')) && !used.doms.has(s.dom) &&
+    let c = Object.values(W.lib).filter(s => W.levelOf(s) === lv && !(s.chang > 1) && !(s.chuoi && S.seen[s.id] !== undefined) && !s.conds.includes('q') && !s.conds.some(c => c.startsWith('vd:')) && !used.doms.has(s.dom) &&
       (S.seen[s.id] === undefined || S.m - S.seen[s.id] >= 24) && fits(S, s));
     const narrow = f => { const g = c.filter(f); if (g.length) c = g; };
     if (lv === 'qg' && (S.goodShare ?? .3) < .2) narrow(s => s.tone === '+');
@@ -335,14 +364,14 @@
   }
   W.KEYS = ['bud', 'inf', 'gro', 'une', 'all', 'tin', 'qd', 'qh', 'vc', 'mt', 'thn', 'rel', 'relb', 'world', 'tran', 'met', 'cang', 'kho', 'sang', ...Object.keys(GROUPS)];
 
-  W.risk = (S, d, i) => { const f = W.lib[d.id].opts[i].fail; return f ? Math.round(clamp(f.p + (52 - S.min[d.b].cap) * .4, 3, 90)) : 0; };
+  W.risk = (S, d, i) => { const f = optsOf(W.lib[d.id], d)[i].fail; return f ? Math.round(clamp(f.p + (52 - S.min[d.b].cap) * .4, 3, 90)) : 0; };
   W.score = o => o.eff.reduce((a, e) => a + (e.k === 'inf' || e.k === 'une' || e.k === 'thn' ? -e.v * .6 : e.k === 'met' || e.k === 'cang' ? -e.v * .4 : e.k === 'bud' ? e.v * .9 : e.k === 'all' ? e.v * 4 : e.k === 'tin' || e.k === 'qd' ? e.v * 1.6 : e.v ? e.v * .5 : 0), 0);
   W.VC_PULL = 4; W.SLOTS = 8; W.GIAO = 2;
   // Bộ chọn phương án nào: bộ giỏi thường chọn đúng, bộ yếu phó mặc cho may rủi
   // Hai bộ tự dàn xếp: bộ có năng lực và tinh thần cao hơn thường thắng, ngang sức thì chọn cách thứ ba
   const danXep = (S, d) => { const p = b => S.min[b].cap + S.min[b].mor * .4, x = p(d.b) - p(d.b2) + (rnd(S) - .5) * 30; return Math.abs(x) < 4 ? 2 : x > 0 ? 0 : 1; };
   const planOf = (S, d) => { if (d.b2 !== undefined) return danXep(S, d); const y = W.advice(S, d).find(a => a.b === d.b); if (y) return y.yes; // khớp với ý kiến của chính họ khi họp nội các
-    const sc = W.lib[d.id].opts.map(W.score); return rnd(S) * 150 < S.min[d.b].cap ? sc.indexOf(Math.max(...sc)) : Math.floor(rnd(S) * sc.length); };
+    const sc = optsOf(W.lib[d.id], d).map(W.score); return rnd(S) * 150 < S.min[d.b].cap ? sc.indexOf(Math.max(...sc)) : Math.floor(rnd(S) * sc.length); };
   // Giao bộ trưởng giải quyết: không tốn suất lịch. Giao quá nhiều, hoặc giao việc dân chờ chính bạn, thì mất niềm tin
   W.giaoGia = (S, d) => ((S.giao || 0) >= W.GIAO ? 2 : 0) + (['kh', 'nh', 'lt'].includes(W.lib[d.id].type) ? 2 : 0);
   W.delegate = function (S, uid) {
@@ -361,6 +390,7 @@
   W.why = function (S, d) {
     const s = W.lib[d.id]; if (d.pulled) return 'Bạn đã rút việc này từ bộ lên.';
     if (d.b2 !== undefined) return 'Hai bộ không tự thỏa thuận được. Chỉ bạn đứng trên cả hai.';
+    if (s.chuoi && s.chang > 1) return `Chặng ${s.chang}/4 của chuỗi “${W.lib['ch_' + s.chuoi + '1'].tenChuoi}”, nối tiếp quyết định trước của bạn.`;
     if (s.conds.includes('q') || s.conds.some(c => c[0] === '#')) return 'Hệ quả từ một quyết định trước của bạn.';
     if (s.conds.some(c => c.startsWith('vd:'))) return 'Hệ quả của lệnh tấn công bạn vừa ra.';
     if (s.conds.includes('war')) return 'Bạn là người chỉ huy tối cao trong chiến tranh.';
@@ -371,14 +401,30 @@
   W.resolve = function (S, uid, i, delegated) {
     const own = S.brief.find(x => x.uid === uid), d = own && delegated ? own : S.desk.find(x => x.uid === uid); if (!d || S.over) return null;
     if (!delegated) { if (S.slots < 1) return null; S.slots--; }
-    const o = W.lib[d.id].opts[i];
+    const s = W.lib[d.id], o = optsOf(s, d)[i];
     const failed = !!o.fail && rnd(S) * 100 < W.risk(S, d, i) + (own || !delegated ? 0 : delegated === 'giao' ? 5 : 15), before = keyStats(S);
     const E = failed ? o.fail.eff : o.eff; apply(S, own ? E.map(e => e.v ? { ...e, v: e.v * .6 } : e) : E, d); // việc cấp bộ ảnh hưởng hẹp hơn
     const bo = []; if (o.bo && d.b2 !== undefined) [d.b, d.b2].forEach((b, j) => { const v = o.bo[j], m = S.min[b]; m.mor = clamp(m.mor + v); m.loyal = clamp(m.loyal + v / 2); if (v) bo.push({ t: `${W.MIN[S.country][b].name} ${v > 0 ? 'phấn chấn' : 'mất tinh thần'}`, good: v > 0 }); });
     const text = W.fill(S, d, alt(S, failed ? o.fail.res : o.res));
+    let ket;
+    if (s.chuoi) {
+      const C = S.chuoi = S.chuoi || {}, c = C[s.chuoi] = C[s.chuoi] || { ten: W.lib['ch_' + s.chuoi + '1'].tenChuoi, b: d.b, hist: [] };
+      if (s.chang === 1) c.c1 = i;
+      c.chang = s.chang; c.prev = i; c.b = d.b; c.hist.push(d.opts[i]);
+      if (s.sau && s.chang < 4) {
+        const nid = 'ch_' + s.chuoi + (s.chang + 1);
+        c.nextId = nid; c.nextM = S.m + s.sau; c.xong = false;
+        S.queue.push({ id: nid, m: c.nextM, F: d.F, F2: d.F2, P: d.P });
+      } else {
+        c.xong = true; delete c.nextId; delete c.nextM;
+        const k = s.ket && s.ket[c.c1];
+        if (k) { apply(S, own ? k.eff.map(e => e.v ? { ...e, v: e.v * .6 } : e) : k.eff, d); ket = W.fill(S, d, alt(S, k.res)); }
+      }
+    }
     S.desk = S.desk.filter(x => x !== d); S.brief = S.brief.filter(x => x !== d); for (const b of d.b2 === undefined ? [d.b] : [d.b, d.b2]) mlog(S, b, `${d.title}: ${d.opts[i].charAt(0).toLowerCase() + d.opts[i].slice(1)}.`);
     if (!own) addLog(S, `${d.title}: ${delegated === 'giao' ? (d.b2 === undefined ? 'giao bộ trưởng, ' : 'để hai bộ tự dàn xếp, ') : delegated ? 'cấp dưới tự quyết, ' : ''}${d.opts[i].charAt(0).toLowerCase() + d.opts[i].slice(1)}.`);
-    return { title: d.title, choice: d.opts[i], text, failed, delegated, b: d.b, b2: d.b2, bo, change: diff(before, keyStats(S)) };
+    if (ket) addLog(S, `${W.lib['ch_' + s.chuoi + '1'].tenChuoi}: ${ket}`);
+    return { title: d.title, choice: d.opts[i], text, ket, failed, delegated, b: d.b, b2: d.b2, bo, change: diff(before, keyStats(S)) };
   };
   const STAT = { inf: 'Lạm phát', une: 'Thất nghiệp', debt: 'Nợ công', appr: 'Ủng hộ', tin: 'Niềm tin', qd: 'Quân đội', qh: 'Quốc hội', vc: 'Vốn chính trị', thn: 'Tham nhũng', mt: 'Môi trường', tran: 'Mặt trận', met: 'Mệt mỏi', luc: 'Lực lượng', sang: 'Sẵn sàng' };
   const keyStats = S => ({ inf: S.inf, une: S.une, debt: S.debt, appr: W.approval(S), tin: S.tin, qd: S.qd, qh: S.qh, vc: S.vc, thn: S.tn, mt: S.mt, ...(S.mil ? { luc: W.avgLuc(S), sang: S.mil.sang } : {}), ...(S.war ? { tran: S.war.tran, met: S.war.met } : {}) });
@@ -398,7 +444,7 @@
     const out = [], seen = new Set(d.b2 === undefined ? [] : [d.b, d.b2]); // hai bộ đang cãi nhau đã có lời riêng
     for (const [role, f, yes, no] of M) {
       const b = W.leadMin(S.country, role), who = W.ministerTitle(W.MIN[S.country][b].name); if (seen.has(b)) continue;
-      const v = s.opts.map(f), hi = Math.max(...v), lo = Math.min(...v);
+      const v = optsOf(s, d).map(f), hi = Math.max(...v), lo = Math.min(...v);
       if (hi - lo >= 4) seen.add(b), out.push({ who, b, gap: hi - lo, yes: v.indexOf(hi), no: v.indexOf(lo), yesText: yes, noText: no });
     }
     return out.sort((a, b) => b.gap - a.gap).slice(0, 3);
@@ -419,10 +465,10 @@
     return r;
   }
   W.hints = function (S, d, i, full) {
-    const o = W.lib[d.id].opts[i], r = effHints(o.eff, full);
+    const s = W.lib[d.id], o = optsOf(s, d)[i], r = effHints(o.eff, full);
     if (o.bo && d.b2 !== undefined) o.bo.forEach((v, j) => v && r.push({ t: `${W.MIN[S.country][j ? d.b2 : d.b].name} ${v > 0 ? 'hài lòng' : 'bất mãn'}`, good: v > 0 }));
     if (full && o.fail) r.push({ t: `rủi ro thất bại ${W.risk(S, d, i)}%`, good: false });
-    if (full && o.eff.some(e => e.k === '>')) r.push({ t: 'chuyện sẽ còn tiếp', good: null });
+    if (full && (s.sau || o.eff.some(e => e.k === '>'))) r.push({ t: 'chuyện sẽ còn tiếp', good: null });
     return r;
   };
 
@@ -526,9 +572,9 @@
   function worldStep(S) {
     const ids = Object.keys(S.world); S.news = [];
     for (const f of ids) {
-      const w = S.world[f];
-      w.eco = clamp(w.eco + (rnd(S) - .5) * 4 + (55 - w.eco) * .02, 5, 95); w.stab = clamp(w.stab + (rnd(S) - .5) * 4 + (w.eco - 50) * .02, 5, 95);
-      w.rel = clamp(w.rel + ((S.deals.includes(f) ? 58 : 47) - w.rel) * .012);
+      const w = S.world[f], k = f === 'vn' ? 1.3 : 1;
+      w.eco = clamp(w.eco + (rnd(S) - .5) * 4 + (55 * k - w.eco) * .02, 5, 95); w.stab = clamp(w.stab + (rnd(S) - .5) * 4 + (w.eco - 50 * k) * .02, 5, 95);
+      w.rel = clamp(w.rel + ((S.deals.includes(f) ? 58 : 47) * (S.country === 'vn' ? 1.3 : 1) - w.rel) * .012);
     }
     for (let i = 0; i < 2; i++) {
       const a = pick(S, ids), b = pick(S, ids.filter(x => x !== a)), k = relKey(a, b), c = DUO.filter(n => n[0](S.rels[k]));
@@ -566,7 +612,8 @@
     const tgt = S.pot - .5 + shock + (sv.ht - 4) * .25 + (sv.gd - 5) * .12 + (sv.nc - 1) * .35 - (S.tax.dn - 22) * .06 - (S.tax.tn - 20) * .04 - clamp(real - 1, -6, 8) * .15
       - pos(S.inf - 10) * .1 - pos(S.debt - 110) * .02 + (W.worldEco(S) - 55) * .05 + (S.def - 3) * .08 + q(S, 'kt') * .5 + q(S, 'gt') * .3 + q(S, 'kc') * .3;
     S.gro += (clamp(tgt, -12, 11) - S.gro) * .18;
-    const anchor = 2.3 + pos(S.gro - S.pot - 1) * .6 + pos(S.debt - 85) * .09 + pos(S.def - 5) * .55 - clamp(real - 1, -12, 10) * .35 + pos(S.inf - 8) * .93 - q(S, 'nl') * .4 + (rnd(S) - .5) * 1.6;
+    const vn = S.country === 'vn';
+    const anchor = (2.3 + pos(S.gro - S.pot - 1) * .6 + pos(S.debt - 85) * .09 + pos(S.def - 5) * .55 - clamp(real - 1, -12, 10) * .35 + pos(S.inf - 8) * .93 - q(S, 'nl') * .4 + (rnd(S) - .5) * 1.6) * (vn ? .7 : 1);
     S.inf = Math.max(-1, S.inf + (anchor - S.inf) * .1);
     // Sốc giá từ bên ngoài, mạnh dần theo thời gian
     if (S.m - (S.lastShock ?? 6) > 16 && rnd(S) < .07) {
@@ -574,21 +621,21 @@
       S.inf += k; const t = pick(S, ['Giá năng lượng thế giới tăng vọt', 'Đứt gãy chuỗi cung ứng toàn cầu', 'Mất mùa ở nhiều nước xuất khẩu', 'Cước vận tải biển tăng gấp ba', 'Nhà đầu tư tháo chạy khỏi các đồng tiền nhỏ']);
       rep.notes.push(`${t}. Lạm phát tăng thêm ${k.toFixed(1)} điểm.`); addLog(S, t + '.');
     }
-    S.une = clamp(S.une + (5.2 - (S.gro - S.pot) * .9 - S.une) * .08, 1.5, 45);
+    S.une = clamp(S.une + (5.2 * (vn ? .7 : 1) - (S.gro - S.pot) * .9 - S.une) * .08, 1.5, 45);
     S.eff += (S.rate * .6 + 1.2 + pos(S.debt - 90) * .02 - S.eff) * .03;
     S.debt = Math.max(0, S.debt + S.def / 12 - S.debt * (S.gro + S.inf) / 1200); S.gdp *= 1 + S.gro / 1200;
     // Xã hội, chính trị. Kỳ vọng của dân tăng dần theo năm nên giữ ghế lâu ngày càng khó.
-    const com = 53 - 1.1 * (S.une - 5.2) - 1.2 * pos(S.inf - 4) + clamp(1.6 * (S.gro - 2), -8, 8) - Math.min(42, years * 1.7) - pos(S.tn - 45) * .12;
+    const com = 53 - 1.1 * (S.une - 5.2 * (vn ? .7 : 1)) - 1.2 * pos(S.inf - 4) + clamp(1.6 * (S.gro - 2), -8, 8) - Math.min(42, years * 1.7) - pos(S.tn - 45) * .12;
     const T = { ld: com - pos(S.une - 6) * .8 - (S.tax.td - 10) * .9 - (S.tax.tn - 20) * .4, tl: com - (S.tax.tn - 20) * .7 + (sv.yt - 5) * 1.8 + (sv.gd - 5) * 1.8,
       dn: com - (S.tax.dn - 22) * 1.1 + (sv.ht - 4) * 2 - (sv.hc - 3) * 2, nd: com + (sv.ht - 4) * 1.5 + (sv.as - 9) * 1.2 + (S.mt - 50) * .12,
       tr: com + (sv.gd - 5) * 2.6 + (sv.nc - 1) * 3 + (S.mt - 50) * .15, gi: com + (sv.as - 9) * 2 + (sv.yt - 5) * 2.6 - pos(S.inf - 3) * .5 };
     T.gi += q(S, 'yt') * 6; T.tl += q(S, 'gd') * 5; T.ld += q(S, 'ld') * 6; T.nd += q(S, 'nn') * 6; T.tr += q(S, 'vh') * 4 + q(S, 'dp') * 4; T.dn += q(S, 'kt') * 5;
-    for (const g in T) S.grp[g] = clamp(S.grp[g] + (clamp(T[g], 3, 88) - S.grp[g]) * .06);
+    for (const g in T) S.grp[g] = clamp(S.grp[g] + (clamp(T[g] * (vn ? 1.3 : 1), 3, vn ? 96 : 88) - S.grp[g]) * .06);
     const ap = W.approval(S);
-    S.tin = clamp(S.tin + (.62 * ap + .25 * (100 - S.tn) + 6 + q(S, 'tp') * 5 + q(S, 'ca') * 4 + q(S, 'tl') * 2 - S.tin) * .05);
-    S.qd = clamp(S.qd + (56 + 6 * (sv.qp - 2.5) + .45 * (S.tin - 50) + .2 * (ap - 50) - years * .5 - pos(S.inf - 10) * .5 + q(S, 'qp') * 5 + (S.min[W.leadMin(S.country, 'qp')].loyal - 52) * .12 - S.qd) * .05);
-    S.qh = clamp(S.qh + (ap * .75 + 16 - (S.gov === 'parl' ? 5 : 0) - S.qh) * .05);
-    S.vc = clamp(S.vc + 3 + (ap - 50) / 12); S.tn = clamp(S.tn + .28 + (3 - sv.hc) * .1 - q(S, 'tt') * .2); S.mt = clamp(S.mt - .06 + q(S, 'mt') * .12);
+    S.tin = clamp(S.tin + (clamp((.62 * ap + .25 * (100 - S.tn) + 6 + q(S, 'tp') * 5 + q(S, 'ca') * 4 + q(S, 'tl') * 2) * (vn ? 1.3 : 1)) - S.tin) * .05);
+    S.qd = clamp(S.qd + (clamp((56 + 6 * (sv.qp - 2.5) + .45 * (S.tin - 50) + .2 * (ap - 50) - years * .5 - pos(S.inf - 10) * .5 + q(S, 'qp') * 5 + (S.min[W.leadMin(S.country, 'qp')].loyal - 52) * .12) * (vn ? 1.3 : 1)) - S.qd) * .05);
+    S.qh = clamp(S.qh + (clamp((ap * .75 + 16 - (S.gov === 'parl' ? 5 : 0)) * (vn ? 1.3 : 1)) - S.qh) * .05);
+    S.vc = clamp(S.vc + 3 * (vn ? 1.3 : 1) + (ap - 50) / 12); S.tn = clamp(S.tn + .28 * (vn ? .7 : 1) + (3 - sv.hc) * .1 - q(S, 'tt') * .2); S.mt = clamp(S.mt - .06 * (vn ? .7 : 1) + q(S, 'mt') * .12 * (vn ? 1.3 : 1));
     S.coup = clamp(pos(52 - S.qd) * 1.5 + pos(44 - S.tin) * .9 + pos(40 - ap) * .9 + pos(S.inf - 12) * .6 + (W.warCoup ? W.warCoup(S) : 0));
     // Bỏ phiếu định kỳ: thua không kết thúc ván, nhưng mở đường cho đảo chính
     const G = W.govs[S.gov];
@@ -613,5 +660,5 @@
     return rep;
   };
   W._ = { rnd, pick, clamp, act, addLog, keyStats, diff, mlog }; // dùng cho quansu.js
-  Object.assign(W, { GROUPS, DOMAINS, TYPES, TAXES, SPEND, PROJECTS, STAT, country, fits, fiscal });
+  Object.assign(W, { GROUPS, DOMAINS, TYPES, TAXES, SPEND, PROJECTS, STAT, country, fits, fiscal, optsOf });
 })(typeof window !== 'undefined' ? window : globalThis);
