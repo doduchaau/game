@@ -45,7 +45,7 @@ C: giấy tờ quá hạn; chụp ảnh nơi cấm; một hiểu lầm về hàn
 - Làm việc kín qua đại sứ quán | tin-1 rel+2 | Sáu tuần. Không ồn ào. Về đến nhà.
 - Công khai gây sức ép | rel-11 tin+3 all+1 | {F} nói rằng họ không thích đọc tin về mình.
 
-@ng_tinan ng lt - near stab<48
+@ng_tinan ng lt - border stab<48
 Dòng người từ {F}
 Bất ổn ở {F} đẩy hàng vạn người đến biên giới {Q}. Đêm nay trời mưa. Có rất nhiều trẻ em.
 - Mở cửa, dựng trại | bud-7 world+5 rel+6 gi-4 tr+4 #nhap_cu | Người dân quanh vùng mang chăn đến trước cả quân đội.
@@ -69,7 +69,7 @@ Hơn một năm sau khoản vay lúc nửa đêm, {F} đã đứng dậy. {L} ba
 @ng_nghiathu ng tt - rel<55
 Câu nói lỡ miệng về {F}
 Micro chưa tắt. {A} đã gọi {F} là "{C}". Ba mươi giây, hai mươi triệu lượt nghe.
-C: một nước chuyên đến muộn; bãi đỗ xe của thế giới; người hàng xóm mượn đồ không trả
+C: một nước chuyên đến muộn; bãi đỗ xe của thế giới; đối tác hay quên lời hứa
 - Xin lỗi bằng tiếng của họ | rel+7 tin+3 vc-2 | Phát âm tệ. Tấm lòng được ghi nhận.
 - Nói đó là câu đùa | rel-8 tr+1 | {F} không cười.
 - Đổ cho kỹ thuật viên âm thanh | rel-10 tin-6 | Anh ấy có bản ghi gốc.
@@ -104,7 +104,7 @@ Tàu cá {Q} và {F} va nhau trong sương. Một ngư dân mất tích. Cả ha
 - Cử tàu tuần tra ra giữ hiện trường | qd+5 rel-11 nd+3 | Những đèn pha nhìn nhau qua sương.
 - Lập đường dây nóng nghề cá | rel+7 bud-1 nd+2 | Một số điện thoại, hai thứ tiếng, trực 24 giờ.
 
-@ng_songchung ng hg - near
+@ng_songchung ng hg - border
 Con đập ở thượng nguồn
 {F} xây đập trên con sông chảy sang {Q}. Nông dân ở hạ lưu thấy nước rút trước khi thấy công văn.
 - Đề nghị cùng vận hành đập | rel+7 nd+4 bud-4 inf-2 | Hai kỹ sư cùng giữ một chiếc chìa khóa.
@@ -296,7 +296,7 @@ Quan hệ chưa bao giờ tốt thế. {L} đề nghị một hiệp ước lâu
 - Ký phần kinh tế thôi | gro+5 rel+3 | Nửa cái ôm.
 - Giữ như hiện tại | rel-5 | "Như hiện tại" bỗng thấy lạnh hơn một chút.
 
-@ng_bauban ng tt 0 stab<60
+@ng_bauban ng tt 0 stab<60 fnot:vn,cn
 Bầu cử ở {F} và một cuộc gọi
 Cả hai ứng viên ở {F} đều xin một tấm ảnh chung với {A}. Một người sẽ thắng.
 - Chụp với cả hai | rel+3 vc-2 | Hai bức ảnh, cùng một nụ cười.

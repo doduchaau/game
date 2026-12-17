@@ -166,7 +166,7 @@
   // ---------- Tạo ván ----------
   W.newGame = function ({ name, address, country: cid, gov, start, seed }) {
     const st = W.starts[start];
-    const S = { v: 3, brief: [], focus: null, reforms: {}, rng: seed | 0, seed, name, address, country: cid, gov, start, m: 0, over: null,
+    const S = { v: 4, brief: [], focus: null, reforms: {}, rng: seed | 0, seed, name, address, country: cid, gov, start, m: 0, day: 1, speed: 0, autoPause: true, over: null,
       tax: { tn: 20, dn: 22, td: 10 }, sp: { qp: 2.5, yt: 5, gd: 5, ht: 4, as: 9, nc: 1, hc: 3 },
       pot: st.pot, gro: st.pot, inf: st.inf, une: st.une, debt: st.debt, rate: Math.max(2, st.inf + 1), eff: 3.5, gdp: 100,
       grp: {}, tin: st.appr, qd: 58, qh: 55, vc: 50, tn: st.tn, mt: 55, shocks: [], delayed: [], queue: [], traces: {},
@@ -177,6 +177,7 @@
     S.pot = j(S.pot, .2); S.gro = S.pot; S.inf = j(S.inf, .2); S.debt = j(S.debt, .2); S.une = j(S.une, .2);
     const others = W.countries.filter(c => c.id !== cid), pk = Object.keys(W.personalities);
     for (const c of others) S.world[c.id] = { eco: 35 + rnd(S) * 45, stab: 45 + rnd(S) * 40, per: pick(S, pk),
+      gdp: Math.round((c.gdp0 || 500) * (c.id === 'vn' ? 1.3 : 1) * (.94 + rnd(S) * .12) * 10) / 10,
       rel: clamp(40 + rnd(S) * 26 + (c.region === me(S).region ? 6 : 0)) };
     for (const a of others) for (const b of others) if (a.id < b.id) S.rels[a.id + b.id] = 25 + rnd(S) * 50;
     initMin(S, st.tn);
@@ -190,7 +191,11 @@
     } else if (S.world.vn) {
       S.world.vn.eco = clamp(S.world.vn.eco * 1.3, 5, 95); S.world.vn.stab = clamp(S.world.vn.stab * 1.3, 5, 95);
     }
-    if (W.milInit) W.milInit(S); fiscal(S); S.hist.push(snap(S));
+    if (W.ngansachInit) W.ngansachInit(S);
+    if (W.milInit) W.milInit(S);
+    if (W.tradeInit) W.tradeInit(S);
+    if (W.timeInit) W.timeInit(S);
+    fiscal(S); S.hist.push(snap(S));
     addLog(S, `${address} ${name} nhậm chức ${W.govs[gov].title} ${me(S).name}.`);
     deal(S);
     return S;
@@ -199,14 +204,21 @@
   const addLog = (S, t) => { S.log.unshift({ m: S.m, t }); if (S.log.length > 400) S.log.pop(); };
   W.approval = S => Object.keys(GW).reduce((a, g) => a + S.grp[g] * GW[g], 0);
   function fiscal(S) {
-    S.rev = S.tax.tn * .45 + S.tax.dn * .2 + S.tax.td * .9 + 6 - pos(S.une - 5) * .25 - pos(S.tn - 40) * .03 + q(S, 'tc') * 1.2;
-    S.proj = S.projects.reduce((a, p) => a + p.cost, 0) + S.min.reduce((a, m) => a + m.fund * .12, 0) + (W.milCost ? W.milCost(S) : 0);
-    S.spend = Object.values(S.sp).reduce((a, b) => a + b, 0) + S.proj;
+    if (S.defBud) S.sp.qp = Math.round((S.defBud.duytri + S.defBud.muasam + S.defBud.nc + S.defBud.tacchien) * 100) / 100;
+    if (W.fiscalExtra) W.fiscalExtra(S);
+    S.rev = S.tax.tn * .45 + S.tax.dn * .2 + S.tax.td * .9 + 4.6 - pos(S.une - 5) * .25 - pos(S.tn - 40) * .03 + q(S, 'tc') * 1.2 + (S.customsRev || 0) + (S.tradeRev || 0);
+    let pr = W.milCost ? W.milCost(S) : 0;
+    for (let i = 0; i < S.projects.length; i++) pr += S.projects[i].cost;
+    for (let i = 0; i < S.min.length; i++) pr += S.min[i].fund * .12;
+    S.proj = pr;
+    let sp = 0; for (const k in S.sp) sp += S.sp[k];
+    S.spend = sp + pr;
     S.intr = S.debt * S.eff / 100;
     S.def = S.spend + S.intr - S.rev;
+    if (W.fiscalExtra) W.fiscalExtra(S);
   }
   const r2 = x => Math.round(x * 100) / 100;
-  const snap = S => ({ m: S.m, inf: r2(S.inf), gro: r2(S.gro), une: r2(S.une), debt: r2(S.debt), def: r2(S.def), rate: r2(S.rate), appr: r2(W.approval(S)), tin: r2(S.tin), qd: r2(S.qd), qh: r2(S.qh), tn: r2(S.tn), mt: r2(S.mt), coup: r2(S.coup), grp: Object.fromEntries(Object.entries(S.grp).map(([k, v]) => [k, Math.round(v)])) });
+  const snap = S => ({ m: S.m, inf: r2(S.inf), gro: r2(S.gro), une: r2(S.une), debt: r2(S.debt), def: r2(S.def), rate: r2(S.rate), appr: r2(W.approval(S)), tin: r2(S.tin), qd: r2(S.qd), qh: r2(S.qh), tn: r2(S.tn), mt: r2(S.mt), coup: r2(S.coup), gdpNom: r2(S.gdpNom || 500), cash: r2(S.cash || 0), fx: r2(S.fx || 0), grp: Object.fromEntries(Object.entries(S.grp).map(([k, v]) => [k, Math.round(v)])) });
 
   // ---------- Điều kiện ----------
   const val = (S, k) => k === 'appr' ? W.approval(S) : k === 'y' ? S.m / 12 : k === 'thn' ? S.tn : k === 'luc' ? W.avgLuc(S) : k === 'sang' ? S.mil.sang : k === 'dm' ? S.minh.length : k === 'tran' || k === 'met' ? (S.war ? S.war[k] : NaN) : k === 'thangct' ? (S.war ? S.m - S.war.m : NaN) : k in S.grp ? S.grp[k] : k in S.sp ? S.sp[k] : S[k];
@@ -217,10 +229,16 @@
     if (c === 'q') return false;
     if (c[0] === '#') { const t = S.traces[c.slice(1)]; return t !== undefined && S.m - t >= 3 && S.m - t <= 36; }
     if ((m = c.match(/^t:(\w+)$/))) return me(S).traits.includes(m[1]);
-    if ((m = c.match(/^g:(\w+)$/))) return S.gov === m[1];
+    if ((m = c.match(/^!t:(\w+)$/))) return !me(S).traits.includes(m[1]);
+    if ((m = c.match(/^g:([\w,]+)$/))) return m[1].split(',').includes(S.gov);
     if ((m = c.match(/^not:([\w,]+)$/))) return !m[1].split(',').includes(S.country);
+    if ((m = c.match(/^fnot:([\w,]+)$/))) return !!F && !m[1].split(',').includes(F);
     if ((m = c.match(/^p:(\w+)$/))) return !!F && S.world[F].per === m[1];
     if ((m = c.match(/^ft:(\w+)$/))) return !!F && country(F).traits.includes(m[1]);
+    if (c === 'border') return !!F && W.hasBorder(S.country, F);
+    if (c === 'hasborder') return W.hasBorder(S.country);
+    if (c === 'nearb') return !!F && !!F2 && (country(F2).region === country(F).region || country(F2).region === me(S).region || W.hasBorder(F, F2) || W.hasBorder(S.country, F2));
+    if (c === 'borderb') return !!F && !!F2 && (W.hasBorder(F, F2) || W.hasBorder(S.country, F2));
     // Chiến tranh: war = F là đối phương của ta, chien = F và F2 đang đánh nhau, minh = F là đồng minh
     if (c === 'war') return !!S.war && (F === undefined || S.war.f === F);
     if (c === 'chien') return !!F && !!F2 && S.wars.some(x => (x.a === F && x.b === F2) || (x.a === F2 && x.b === F));
@@ -245,7 +263,7 @@
     }
     W.parseErrors.push('Điều kiện lạ: ' + c); return false;
   }
-  const isF = c => /^(p:|ft:|near$|deal$|minh$|hn$|cuuthu$|nguon$|(rel|eco|stab|cang)[<>])/.test(c), isFF = c => /^(rr[<>]|chien$|minhb$)/.test(c);
+  const isF = c => /^(p:|ft:|fnot:|near$|border$|deal$|minh$|hn$|cuuthu$|nguon$|(rel|eco|stab|cang)[<>])/.test(c), isFF = c => /^(rr[<>]|chien$|minhb$|nearb$|borderb$)/.test(c);
   const foe = (S, f) => !!S.war && S.war.f === f;
   const seconds = (S, s, f) => Object.keys(S.world).filter(g => g !== f && !foe(S, g) && s.conds.every(c => !isFF(c) || condOk(S, c, f, g)));
   const findF = (S, s) => Object.keys(S.world).filter(f => foe(S, f) === s.conds.includes('war') && s.conds.every(c => !isF(c) || condOk(S, c, f)) && (!s.foreign2 || seconds(S, s, f).length));
@@ -258,7 +276,7 @@
   const alt = (S, t) => t.replace(/\[([^\]]+)\]/g, (_, x) => pick(S, x.split('/')));
   W.fill = function (S, d, t) {
     const F = d.F && country(d.F), F2 = d.F2 && country(d.F2), M = me(S);
-    const r = { A: S.address, N: S.name, Q: M.name, G: W.govs[S.gov].title, P: d.P, C: d.C, B1: d.b2 === undefined ? undefined : W.MIN[S.country][d.b].name, B2: d.b2 === undefined ? undefined : W.MIN[S.country][d.b2].name, VK: d.VK, MT: d.MT, X: M.sell, K: M.need,
+    const r = { A: S.address, N: S.name, Q: M.name, G: W.govs[S.gov].title, QH: S.gov === 'coll' ? 'Ban lãnh đạo' : 'Quốc hội', P: d.P, C: d.C, B1: d.b2 === undefined ? undefined : W.MIN[S.country][d.b].name, B2: d.b2 === undefined ? undefined : W.MIN[S.country][d.b2].name, VK: d.VK, MT: d.MT, X: M.sell, K: M.need,
       F: F && F.name, F2: F2 && F2.name, FX: F && F.sell, FK: F && F.need, L: F && 'Nguyên thủ ' + F.name, PER: F && W.personalities[S.world[d.F].per] };
     const o = t.replace(/\{(\w+)\}/g, (_, k) => r[k] === undefined ? '{' + k + '}' : r[k]);
     return o.replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
@@ -268,10 +286,15 @@
     const d = { id: s.id, uid: S.m + '-' + s.id + '-' + Math.floor(rnd(S) * 1e6), ...keep };
     if (s.foreign && !d.F) {
       const c = findF(S, s);
-      d.F = wpick(S, c.length ? c : Object.keys(S.world), f => S.lastF[f] === undefined ? 4 : clamp((S.m - S.lastF[f]) / 3, .1, 4));
+      if (!c.length) return null;
+      d.F = wpick(S, c, f => S.lastF[f] === undefined ? 4 : clamp((S.m - S.lastF[f]) / 3, .1, 4));
     }
     if (d.F) S.lastF[d.F] = S.m;
-    if (s.foreign2 && !d.F2) { const c = seconds(S, s, d.F); d.F2 = pick(S, c.length ? c : Object.keys(S.world).filter(g => g !== d.F)); }
+    if (s.foreign2 && !d.F2) {
+      const c = seconds(S, s, d.F);
+      if (!c.length) return null;
+      d.F2 = pick(S, c);
+    }
     d.P = d.P || pick(S, ['Thủ đô', 'thành phố lớn thứ hai', 'vùng biên', ...me(S).traits.flatMap(t => PLACES[t] || [])]);
     const role = W.roleOf(s), hs = W.MIN[S.country].map((m, i) => m.roles.includes(role) ? i : -1).filter(i => i >= 0);
     d.b = s.cq ? W.MIN[S.country].findIndex(m => m.name === s.cq) : hs[0]; if (d.b < 0) d.b = hs[0]; d.role = role; if (d.F) d.fb = W.leadMin(d.F, role);
@@ -307,18 +330,23 @@
     S.desk = []; S.brief = []; const used = { doms: new Set(), kh: false, foreign: false }, types = [];
     // Việc thuộc thẩm quyền bộ: bộ đã có phương án, nguyên thủ chỉ được báo cáo
     const hand = (s, keep) => {
-      const d = make(S, s, keep); d.plan = planOf(S, d);
+      const d = make(S, s, keep); if (!d) return; d.plan = planOf(S, d);
       S.brief.push(d); S.seen[s.id] = S.m; S.count[s.id] = (S.count[s.id] || 0) + 1;
     };
     const add = (s, keep) => {
-      const d = make(S, s, keep); d.plan = planOf(S, d); S.desk.push(d);
+      const d = make(S, s, keep); if (!d) return; d.plan = planOf(S, d); S.desk.push(d);
       S.seen[s.id] = S.m; S.count[s.id] = (S.count[s.id] || 0) + 1; S.domSeen[s.dom] = S.m;
       if (s.type === 'kh') { S.lastKh = S.m; used.kh = true; }
       S.goodShare = (S.goodShare ?? .3) * .93 + (s.tone === '+' ? .07 : 0);
       used.doms.add(s.dom); types.push(s.type); if (s.foreign) used.foreign = true;
     };
     const due = S.queue.filter(q => q.m <= S.m).slice(0, 2); S.queue = S.queue.filter(q => !due.includes(q));
-    for (const q of due) (W.levelOf(W.lib[q.id]) === 'bo' ? hand : add)(W.lib[q.id], { F: q.F, F2: q.F2, P: q.P });
+    for (const q of due) {
+      const s = W.lib[q.id];
+      if (!s || (s.foreign && q.F && foe(S, q.F) !== s.conds.includes('war'))) continue;
+      if (!s.conds.every(c => c === 'q' || isF(c) || isFF(c) || condOk(S, c, q.F, q.F2))) continue;
+      (W.levelOf(s) === 'bo' ? hand : add)(s, { F: q.F, F2: q.F2, P: q.P });
+    }
     if (S.coup > 40 && (S.seen.tin_don === undefined || S.m - S.seen.tin_don > 7)) add(W.lib.tin_don);
     // Hệ quả của lệnh tấn công vừa ra: gần như chắc chắn lên bàn ngay tháng sau, khớp vũ khí và kết quả
     if (S.war && (S.lenh || []).length) for (const [lv, f, p] of [['qg', add, .8], ['bo', hand, .5]]) {
@@ -343,7 +371,15 @@
       const bad = 1 + S.m / 12 * .05, w = S.world;
       const soft = x => e.v < 0 ? e.v * bad : e.v * clamp((100 - x) / 55, .1, .9);
       let v = e.v;
-      if (e.k === 'bud') S.debt = Math.max(0, S.debt - (v < 0 ? v * bad * 1.25 : v) / 10);
+      if (e.k === 'bud') {
+        const dPct = (v < 0 ? v * bad * 1.25 : v) / 10;
+        if (S.cash === undefined) S.debt = Math.max(0, S.debt - dPct);
+        else {
+          const g = S.gdpNom || 500, dUsd = dPct / 100 * g;
+          if (S.cash + dUsd >= 0) S.cash += dUsd;
+          else { S.debt += -(S.cash + dUsd) / g * 100; S.cash = 0; }
+        }
+      }
       else if (e.k === 'inf') S.inf = Math.max(-1, S.inf + (v > 0 ? v * bad : v) / 10);
       else if (e.k === 'gro') S.shocks.push({ v: (v > 0 ? v * .6 : v) / 10, left: 15 });
       else if (e.k === 'une') S.une = clamp(S.une + v / 10, 1.5, 45);
@@ -522,7 +558,7 @@
     const p = PROJECTS[k]; S.slots--; S.projects.push({ k, name: p[0], cost: p[1], left: p[2], total: p[2] }); fiscal(S);
     addLog(S, `Khởi công: ${p[0]}.`); return `Đã khởi công ${p[0]}.`;
   };
-  W.setPolicy = function (S, tax, sp, rate) {
+  W.setPolicy = function (S, tax, sp, rate, defBud) {
     if (S.over || S.slots < 1) return null;
     const dt = k => (tax[k] ?? S.tax[k]) - S.tax[k], d = k => (sp[k] ?? S.sp[k]) - S.sp[k];
     const size = Object.keys(S.tax).reduce((a, k) => a + Math.abs(dt(k)) * .5, 0) + Object.keys(S.sp).reduce((a, k) => a + Math.abs(d(k)), 0);
@@ -542,7 +578,11 @@
       const ad = (k, v) => S.grp[k] = clamp(S.grp[k] + clamp(v, -10, 6));
       ad('gi', d('as') * 2 + d('yt') * 1.5); ad('ld', d('as') - dt('td') - dt('tn') * .4); ad('tl', d('gd') + d('yt') - dt('tn') * .8); ad('dn', -dt('dn') * .8); ad('tr', d('gd') * 2 + d('nc'));
       S.qd = clamp(S.qd + clamp(d('qp') * 4, -15, 8)); S.inf += dt('td') * .12;
-      Object.assign(S.tax, tax); Object.assign(S.sp, sp); fiscal(S);
+      const qp0 = S.sp.qp;
+      Object.assign(S.tax, tax); Object.assign(S.sp, sp);
+      if (defBud) S.defBud = { ...S.defBud, ...defBud };
+      else if (S.sp.qp !== qp0 && W.syncDefBud) W.syncDefBud(S, S.sp.qp);
+      fiscal(S);
     }
     if (newRate) S.rate = rate;
     addLog(S, newRate && size < .01 ? `Đặt lãi suất ${rate}%.` : 'Ngân sách mới có hiệu lực.');
@@ -574,6 +614,7 @@
     for (const f of ids) {
       const w = S.world[f], k = f === 'vn' ? 1.3 : 1;
       w.eco = clamp(w.eco + (rnd(S) - .5) * 4 + (55 * k - w.eco) * .02, 5, 95); w.stab = clamp(w.stab + (rnd(S) - .5) * 4 + (w.eco - 50 * k) * .02, 5, 95);
+      w.gdp = Math.round((w.gdp || country(f).gdp0 || 500) * (1 + ((w.eco - 45) * .00008 + (w.war ? -.0018 : .0012))) * 10) / 10;
       w.rel = clamp(w.rel + ((S.deals.includes(f) ? 58 : 47) * (S.country === 'vn' ? 1.3 : 1) - w.rel) * .012);
     }
     for (let i = 0; i < 2; i++) {
@@ -623,7 +664,8 @@
     }
     S.une = clamp(S.une + (5.2 * (vn ? .7 : 1) - (S.gro - S.pot) * .9 - S.une) * .08, 1.5, 45);
     S.eff += (S.rate * .6 + 1.2 + pos(S.debt - 90) * .02 - S.eff) * .03;
-    S.debt = Math.max(0, S.debt + S.def / 12 - S.debt * (S.gro + S.inf) / 1200); S.gdp *= 1 + S.gro / 1200;
+    S.debt = Math.max(0, S.debt + (W.ngansachDay ? 0 : S.def / 12) - S.debt * (S.gro + S.inf) / 1200); S.gdp *= 1 + S.gro / 1200;
+    if (S.gdpNom !== undefined) S.gdpNom = Math.round(S.gdpNom * (1 + (S.gro + Math.max(-2, Math.min(8, S.inf * .35))) / 1200) * 10) / 10;
     // Xã hội, chính trị. Kỳ vọng của dân tăng dần theo năm nên giữ ghế lâu ngày càng khó.
     const com = 53 - 1.1 * (S.une - 5.2 * (vn ? .7 : 1)) - 1.2 * pos(S.inf - 4) + clamp(1.6 * (S.gro - 2), -8, 8) - Math.min(42, years * 1.7) - pos(S.tn - 45) * .12;
     const T = { ld: com - pos(S.une - 6) * .8 - (S.tax.td - 10) * .9 - (S.tax.tn - 20) * .4, tl: com - (S.tax.tn - 20) * .7 + (sv.yt - 5) * 1.8 + (sv.gd - 5) * 1.8,
@@ -659,6 +701,6 @@
     else deal(S);
     return rep;
   };
-  W._ = { rnd, pick, clamp, act, addLog, keyStats, diff, mlog }; // dùng cho quansu.js
+  W._ = { rnd, pick, clamp, act, addLog, keyStats, diff, mlog, country, me, pos, snap }; // dùng cho các module mở rộng
   Object.assign(W, { GROUPS, DOMAINS, TYPES, TAXES, SPEND, PROJECTS, STAT, country, fits, fiscal, optsOf });
 })(typeof window !== 'undefined' ? window : globalThis);

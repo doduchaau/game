@@ -30,17 +30,20 @@
 
   W.milInit = function (S) {
     const vn = S.country === 'vn';
-    if (!S.mil) S.mil = { luc: Object.fromEntries(Object.keys(W.ARMS).map(k => [k, clamp((32 + rnd(S) * 26) * (vn ? 1.3 : 1))])), tech: { lq: 0, hq: 0, kq: 0, pk: 0, tm: 0 }, sang: clamp(50 * (vn ? 1.3 : 1)), nguon: {}, don: [], cd: {} };
+    if (!S.mil) S.mil = { luc: Object.fromEntries(Object.keys(W.ARMS).map(k => [k, clamp((32 + rnd(S) * 26) * (vn ? 1.3 : 1))])), tech: { lq: 0, hq: 0, kq: 0, pk: 0, tm: 0 }, sang: clamp(50 * (vn ? 1.3 : 1)), ammo: clamp(70 * (vn ? 1.3 : 1)), fuel: clamp(70 * (vn ? 1.3 : 1)), nguon: {}, don: [], cd: {} };
+    if (S.mil.ammo === undefined) S.mil.ammo = clamp(70 * (vn ? 1.3 : 1));
+    if (S.mil.fuel === undefined) S.mil.fuel = clamp(70 * (vn ? 1.3 : 1));
     S.vk = S.vk || {}; S.minh = S.minh || []; S.wars = S.wars || []; if (S.war === undefined) S.war = null;
     for (const f in S.world) { const w = S.world[f]; if (w.mil === undefined) w.mil = clamp((30 + rnd(S) * 45) * (f === 'vn' ? 1.3 : 1)); if (w.cang === undefined) w.cang = 0; if (w.hn === undefined) w.hn = rnd(S) < .22; }
   };
   W.avgLuc = S => Object.keys(W.ARMS).reduce((a, k) => a + S.mil.luc[k] * W.ARMS[k][1], 0);
   // Ngân sách quốc phòng cần có để nuôi lực lượng hiện tại, % GDP
   W.milNeed = S => (1.2 + W.avgLuc(S) / 32) * (S.country === 'vn' ? .77 : 1);
+  W.duytriNeed = S => Math.round(W.milNeed(S) * .52 * 100) / 100;
   W.power = S => { const raw = Object.keys(W.ARMS).reduce((a, k) => a + S.mil.luc[k] * (1 + S.mil.tech[k] * .14) * W.ARMS[k][1], 0); return raw * (.55 + S.mil.sang / 110) * (.72 + S.qd / 210); };
   W.foePower = (S, f) => S.world[f].mil * (.8 + S.world[f].eco / 260);
   W.allyPower = S => S.minh.reduce((a, f) => a + W.foePower(S, f) * .13, 0);
-  W.milCost = S => !S.mil ? 0 : Object.keys(S.vk).reduce((a, k) => a + (/^(nc|pt)$/.test(S.vk[k].st) ? W.VUKHI[k].gia : 0), 0);
+  W.milCost = S => { if (!S.mil) return 0; let raw = 0; for (const k in S.vk) { const st = S.vk[k].st; if (st === 'nc' || st === 'pt') raw += W.VUKHI[k].gia; } return Math.max(0, raw - (S.defBud ? S.defBud.nc : 0)); };
 
   const ok1 = (S, n = 1) => !S.over && S.slots >= n, log = (S, t) => { addLog(S, t); mlog(S, W.leadMin(S.country, 'qp'), t); return t; };
   const job = (S, f) => { const b = keyStats(S), r = f(); return { ok: r.ok !== false, t: log(S, r.t), change: diff(b, keyStats(S)) }; };
@@ -54,7 +57,7 @@
     if (!ok1(S) || !W.ARMS[br] || S.mil.don.some(d => d.br === br) || S.mil.don.length >= 4 || (src !== 'noi' && !W.sellers(S).includes(src))) return null;
     const i = W.buyInfo(S, br, src); S.slots--;
     return job(S, () => {
-      act(S, `bud-${i.gia}` + (src === 'noi' ? ' gro+2 une-1' : '')); S.mil.don.push({ br, src, left: i.thang, them: i.them }); if (src !== 'noi') S.world[src].rel = clamp(S.world[src].rel + 3);
+      act(S, `bud-${i.gia}` + (src === 'noi' ? ' gro+2 une-1' : '')); S.mil.don.push({ br, src, left: i.thang, them: i.them }); if (src !== 'noi') { S.world[src].rel = clamp(S.world[src].rel + 3); if (S.fx !== undefined) S.fx = Math.max(0, S.fx - i.gia / 1000 * (S.gdpNom || 500)); }
       return { t: `Đặt mua trang bị cho ${W.ARMS[br][0].toLowerCase()} ${src === 'noi' ? 'từ nhà máy trong nước' : 'từ ' + nm(src)}, giao sau ${i.thang} tháng.` };
     });
   };
@@ -66,7 +69,7 @@
     const v = W.VUKHI[k]; if (!ok1(S) || !v || S.vk[k] || running(S) >= W.vkMax || (v.can && (S.vk[v.can] || {}).st !== 'xong')) return null;
     S.slots--; return job(S, () => { S.vk[k] = { st: 'nc', left: v.ng, total: v.ng }; W.fiscal(S); if (k === 'rande') act(S, 'world-5 tr-4 qd+3'); return { t: `Bắt đầu nghiên cứu: ${v.name}.` }; });
   };
-  W.vkChance = (S, k) => { const c = r => S.min[W.leadMin(S.country, r)].cap; return clamp(88 - W.VUKHI[k].kho + (c('qp') - 50) * .25 + (c('kc') - 50) * .35 + (S.sp.nc - 1) * 5 + (S.vk[k].hong || 0) * 10, 10, 95); };
+  W.vkChance = (S, k) => { const c = r => S.min[W.leadMin(S.country, r)].cap; return clamp(88 - W.VUKHI[k].kho + (c('qp') - 50) * .25 + (c('kc') - 50) * .35 + (S.sp.nc - 1) * 4 + ((S.defBud ? S.defBud.nc : .3) - .3) * 14 + (S.vk[k].hong || 0) * 10, 10, 95); };
   W.vkTest = function (S, k) {
     const p = S.vk[k]; if (!ok1(S) || !p || p.st !== 'cho') return null; S.slots--;
     return job(S, () => {
@@ -81,7 +84,7 @@
   W.vkSell = function (S, k, f) {
     const p = S.vk[k]; if (!ok1(S) || !p || p.st !== 'xong' || k === 'rande' || (p.ban || 0) > S.m || !W.exportTo(S).includes(f)) return null; S.slots--;
     return job(S, () => {
-      p.ban = S.m + 10; const w = inWar(S, f), o = w && (w.a === f ? w.b : w.a); act(S, w ? 'bud+10 gro+3 une-1 world-2 tr-3' : 'bud+6 gro+2 une-1'); S.world[f].rel = clamp(S.world[f].rel + 6); S.world[f].mil = clamp(S.world[f].mil + 5);
+      p.ban = S.m + 10; const w = inWar(S, f), o = w && (w.a === f ? w.b : w.a); act(S, w ? 'bud+10 gro+3 une-1 world-2 tr-3' : 'bud+6 gro+2 une-1'); S.world[f].rel = clamp(S.world[f].rel + 6); S.world[f].mil = clamp(S.world[f].mil + 5); if (S.fx !== undefined) S.fx += Math.max(.4, Math.min(24, (S.world[f].gdp || 300) * (w ? .012 : .007)));
       if (o && S.world[o]) { S.world[o].rel = clamp(S.world[o].rel - 14); S.world[o].cang = clamp(S.world[o].cang + 12); }
       return { t: `Bán ${W.VUKHI[k].name.toLowerCase()} cho ${nm(f)}.${o ? ` ${nm(o)}, nước đang giao tranh với họ, phản ứng gay gắt.` : ''}` };
     });
@@ -160,7 +163,7 @@
   W.warCoup = S => (W.hnCoup ? W.hnCoup(S) : 0) + (S.war ? pos(S.war.met - 45) * .3 + pos(-S.war.tran - 40) * .25 : 0);
 
   // Tương quan mỗi tháng: dương là ta đang tiến
-  W.warTrend = function (S) { const w = S.war, a = W.power(S) * (1 + (w.the === 'cong' ? .16 : w.the === 'thu' ? .05 : 0)) + W.allyPower(S), b = W.foePower(S, w.f); let d = (a - b) / (a + b) * 20; if (w.the === 'thu') d = d > 0 ? d * .4 : d * .55; return d; };
+  W.warTrend = function (S) { const w = S.war, M = S.mil, sup = (M.ammo < 15 || M.fuel < 15) ? .68 : (M.ammo < 30 || M.fuel < 30) ? .88 : 1, tac = S.defBud && S.defBud.tacchien > .3 ? 1 + Math.min(.12, (S.defBud.tacchien - .3) * .08) : 1, a = W.power(S) * sup * tac * (1 + (w.the === 'cong' ? .16 : w.the === 'thu' ? .05 : 0)) + W.allyPower(S), b = W.foePower(S, w.f); let d = (a - b) / (a + b) * 20; if (w.the === 'thu') d = d > 0 ? d * .4 : d * .55; return d; };
   function warMonth(S, rep) {
     const w = S.war, F = S.world[w.f], d = W.warTrend(S) + (rnd(S) - .5) * 8, hao = w.the === 'cong' ? 2 : w.the === 'thu' ? .8 : 1.3;
     w.tran = clamp(w.tran + d, -100, 100); w.hist.push(Math.round(w.tran)); w.met = clamp(w.met + (w.the === 'cong' ? 4.2 : w.the === 'thu' ? 2.2 : 3) + pos(-d) * .25 - (w.ta ? 0 : .6));
@@ -177,7 +180,9 @@
     W.milInit(S); const M = S.mil, need = W.milNeed(S), vn = S.country === 'vn';
     // Trang bị cũ đi, mức sẵn sàng theo ngân sách quốc phòng
     for (const k in M.luc) { const n = M.nguon[k], cut = n && S.world[n] && S.world[n].rel < 35; M.luc[k] = clamp(M.luc[k] - .28 * (vn ? .7 : 1) - (cut ? 1 : 0), 4, 100); if (cut && !M.cd['lk' + k]) { M.cd['lk' + k] = 1e6; rep.notes.push(`${nm(n)} ngừng giao linh kiện. ${W.ARMS[k][0]} bắt đầu thiếu phụ tùng.`); } if (!cut) delete M.cd['lk' + k]; }
-    M.sang = clamp(M.sang + (clamp((52 + (S.sp.qp - need) * 22 + (S.min[W.leadMin(S.country, 'qp')].cap - 50) * .3) * (vn ? 1.3 : 1), 8, 95) - M.sang) * .1);
+    const diffBud = S.defBud ? (S.defBud.duytri - W.duytriNeed(S)) * 35 : (S.sp.qp - need) * 22;
+    const lowSup = (M.ammo < 20 || M.fuel < 20) ? -6 : 0;
+    M.sang = clamp(M.sang + (clamp((52 + diffBud + lowSup + (S.min[W.leadMin(S.country, 'qp')].cap - 50) * .3) * (vn ? 1.3 : 1), 8, 95) - M.sang) * .1);
     for (const d of M.don) d.left--;
     for (const d of M.don.filter(x => x.left <= 0)) {
       const bad = rnd(S) < S.tn / 420; M.luc[d.br] = clamp(M.luc[d.br] + d.them * (bad ? .5 : 1)); if (d.src === 'noi') delete M.nguon[d.br]; else M.nguon[d.br] = d.src;
@@ -204,13 +209,13 @@
     // Thỉnh thoảng một nước không thân bỗng trở mặt
     if (!S.war && S.m > 12 && rnd(S) < .06) {
       const L = Object.keys(S.world).filter(f => S.world[f].rel < 52 && S.world[f].cang < 40 && !S.minh.includes(f) && !S.deals.includes(f) && !kieng(S.country, f) && (S.world[f].lanh || 0) < S.m);
-      if (L.length) { const f = pick(S, L), w = S.world[f]; w.rel = clamp(w.rel - 20); w.cang = clamp(w.cang + 55); rep.notes.push(log(S, pick(S, ['{F} tập trận sát vùng giáp ranh mà không báo trước. Căng thẳng tăng mạnh.', '{F} bắt giữ một tàu hàng của ta và cáo buộc gián điệp. Căng thẳng tăng mạnh.', '{F} cắt đường dây liên lạc quân sự với ta. Căng thẳng tăng mạnh.']).replace('{F}', nm(f)))); }
+      if (L.length) { const f = pick(S, L), w = S.world[f]; w.rel = clamp(w.rel - 20); w.cang = clamp(w.cang + 55); rep.notes.push(log(S, pick(S, [W.hasBorder(S.country, f) ? '{F} tập trận sát vùng giáp ranh mà không báo trước. Căng thẳng tăng mạnh.' : '{F} tập trận bắn đạn thật trên tuyến hàng hải gần ta mà không báo trước. Căng thẳng tăng mạnh.', '{F} bắt giữ một tàu hàng của ta và cáo buộc gián điệp. Căng thẳng tăng mạnh.', '{F} cắt đường dây liên lạc quân sự với ta. Căng thẳng tăng mạnh.']).replace('{F}', nm(f)))); }
     }
     for (const f in S.world) {
       const w = S.world[f]; if (f === W.foe(S)) continue; const hot = { cungran: 1.5, thamvong: 1.25, thanthien: .5, thantrong: .7 }[w.per] || 1;
       const old = w.cang; w.cang = clamp(w.cang + (w.rel < 30 ? (30 - w.rel) * .28 * hot : -1.5)); if (S.minh.includes(f)) { w.cang = 0; if (w.rel < 40) { S.minh = S.minh.filter(x => x !== f); rep.notes.push(log(S, `${nm(f)} rút khỏi liên minh với ta.`)); } }
       if (old < 60 && w.cang >= 60) rep.notes.push(log(S, `Căng thẳng với ${nm(f)} lên mức báo động.`));
-      if (!S.war && S.m > 10 && w.cang >= 65 && !kieng(S.country, f) && !W.rande(S) && (w.lanh || 0) < S.m && !inWar(S, f) && W.foePower(S, f) > (W.power(S) + W.allyPower(S)) * .7 && rnd(S) < .22 * hot) { begin(S, f, false); rep.notes.push(log(S, `Đêm qua, giao tranh nổ ra trên tuyến biên phòng. ${nm(S.country)} và ${nm(f)} ở trong tình trạng chiến tranh.`)); }
+      if (!S.war && S.m > 10 && w.cang >= 65 && !kieng(S.country, f) && !W.rande(S) && (w.lanh || 0) < S.m && !inWar(S, f) && W.foePower(S, f) > (W.power(S) + W.allyPower(S)) * .7 && rnd(S) < .22 * hot) { begin(S, f, false); rep.notes.push(log(S, W.hasBorder(S.country, f) ? `Đêm qua, giao tranh nổ ra trên tuyến biên phòng. ${nm(S.country)} và ${nm(f)} ở trong tình trạng chiến tranh.` : `Đêm qua, đụng độ nổ ra ngoài vùng biển quốc tế. ${nm(S.country)} và ${nm(f)} ở trong tình trạng chiến tranh.`)); }
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,14 +4,14 @@
 (function (root) {
   // ---------- 1. Trước chiến tranh ----------
   root.WLS.addContent(String.raw`
-@qs_donquan an kh - cang>45 bo:qp
+@qs_donquan an kh - cang>45 border bo:qp
 Bốn trăm đoàn tàu đi về một phía
 Ảnh vệ tinh cho thấy {F} đang chuyển quân đến gần {Q}. Họ gọi đó là "luân chuyển thường lệ". Bộ Quốc phòng đếm được bệnh viện dã chiến, thứ không ai mang theo khi tập trận.
 - Đưa quân lên tuyến trước | sang+9 cang+10 bud-4 qd+2 | Hai đội quân nhìn nhau qua ống nhòm. Người ta bắt đầu nhận ra mặt nhau.
 - Công bố ảnh vệ tinh cho mọi nước cùng xem | cang-10 world+4 rel-6 | Ba ngày sau, những chiếc lều chữ thập được gỡ xuống.
 - Hỏi thẳng {L} qua điện thoại | cang-16 vc-4 sang-3 | Cuộc gọi dài chín phút, trong đó có bốn phút im lặng.
 
-@qs_taptran an qs 0 cang>30 bo:qp
+@qs_taptran an qs 0 cang>30 border bo:qp
 Cuộc tập trận sát hàng rào
 {F} tập trận cách {Q} hai mươi cây số, có bắn đạn thật. Bộ Quốc phòng trình ba cách trả lời, cách nào cũng có bản đồ kèm theo.
 - Tập trận lớn gấp đôi | bud-5 sang+8 cang+12 qd+3 | Một vùng đồng cỏ đã chịu hai cuộc tập trận trong một tháng. Đàn bò dời đi nơi khác.
@@ -171,7 +171,7 @@ Vì sao đòn đánh trượt
 - Đánh lại vào đúng chỗ đó | tran+7 bud-2 kho-2 | Họ không nghĩ ta sẽ quay lại.
 -- 45 | tran-4 kho-4 qd-3 | Họ nghĩ đúng như vậy.
 
-@qs_roinham ng kh - war vd:tenlua bo:ng
+@qs_roinham ng kh - war vd:tenlua nearb bo:ng
 Mảnh vỡ rơi nhầm nước
 Một mảnh tên lửa của ta rơi xuống cánh đồng ở {F2}. Không ai bị thương, trừ một cái máy kéo. {F2} không tham chiến và muốn giữ như vậy.
 - Xin lỗi, đền máy kéo mới | bud-2 relb+6 world+2 | Người nông dân xin giữ lại mảnh vỡ làm máng nước.
@@ -208,7 +208,7 @@ Một phi công nhảy dù xuống vùng {F} kiểm soát. Máy định vị v�
 - Nhờ người dân địa phương giấu | qd+3 vc-3 | Cô ở trong một hầm rượu 19 ngày và học được một công thức.
 - Đề nghị đổi tù binh | qd+1 tran-3 world+2 | Cuộc trao đổi diễn ra ở một trạm thu phí bỏ hoang.
 
-@qs_nemnham ct lp - war vd:dan not:cn bo:tp
+@qs_nemnham ct lp - war vd:dan not:cn g:pres,parl bo:tp
 Quốc hội đòi xem danh sách mục tiêu
 Sau khi dân thường thiệt mạng trong đòn đánh bằng {VK}, Quốc hội đòi được duyệt trước mọi mục tiêu. Các tướng nói chiến tranh không chờ biểu quyết.
 - Cho một ủy ban nhỏ xem kín | qh+6 qd-3 tran-2 vc-2 | Năm nghị sĩ đọc danh sách trong một căn phòng không cửa sổ. Hai người ra ngoài rất im lặng.

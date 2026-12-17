@@ -72,7 +72,11 @@
     const v = W.DANH[k], w = S.war, F = S.world[w.f], b = keyStats(S); S.slots--; S.mil.cd['d' + k] = S.m + v.nghi;
     const het = (ok, s) => ({ ok, t: log(S, s), change: diff(b, keyStats(S)) });
     const le = { m: S.m, k, t, ok: true, dan: false }; S.lenh = (S.lenh || []).filter(x => S.m - x.m < 2); S.lenh.push(le);
-    act(S, `bud-${v.gia}`); if (v.hn) return hatnhan(S, t, het);
+    const ammoUse = v.hn ? 2 : v.nguoi ? 4 : 6;
+    if (S.mil.ammo !== undefined) S.mil.ammo = clamp(S.mil.ammo - ammoUse, 0, 100);
+    if (S.mil.fuel !== undefined && v.nguoi) S.mil.fuel = clamp(S.mil.fuel - 5, 0, 100);
+    const netGia = Math.max(0, v.gia - (S.defBud ? S.defBud.tacchien * 1.5 : 0));
+    if (netGia > .05) act(S, `bud-${netGia.toFixed(2)}`); if (v.hn) return hatnhan(S, t, het);
     const m = W.MUCTIEU[t], dan = rnd(S) * 100 < W.ruiRoDan(S, k, t), trung = rnd(S) * 100 < W.trungThat(S, k, t); le.ok = trung; le.dan = dan;
     let s = `${W.vkName(k)} đánh ${m.name.toLowerCase()}: `;
     if (trung) {

@@ -572,7 +572,7 @@ C: người về hưu; các nghị sĩ; giới nhà giàu
 - Truy tìm người làm lộ | vc-3 qh-5 tin-3 | Nội các giờ họp trong im lặng.
 - Công khai mọi biên bản từ nay | tin+7 vc-5 thn-4 qh-4 | Các cuộc họp ngắn đi một nửa.
 
-@ct_doilap ct ch +
+@ct_doilap ct ch + not:vn,cn g:pres,parl
 Lãnh đạo phe đối lập gõ cửa
 Không phóng viên, không trợ lý. "Chúng ta ghét nhau, điều đó ổn. Nhưng chuyện {C} thì phải làm cùng nhau."
 C: lương hưu; nước sạch; trường học; cải cách tòa án
@@ -603,7 +603,7 @@ Hai bộ trưởng trẻ nhất nội các bắt đầu đi thăm trại dưỡn
 - Chọn công khai một người | vc+6 qh-5 tin+1 | Người còn lại bắt đầu viết hồi ký.
 - Điều cả hai đi xa | vc-2 qh-4 tr-3 | Đại sứ quán có hai nhân viên rất tham vọng.
 
-@ct_trungcau ct lt 0
+@ct_trungcau ct lt 0 g:pres,parl
 Một câu hỏi cho cả nước
 Áp lực đòi trưng cầu dân ý về {C}. Các cuộc thăm dò chia đôi đúng một nửa.
 C: quyền được chết; hợp pháp hóa cần sa y tế; hạ tuổi bầu cử xuống 16

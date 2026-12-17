@@ -5,7 +5,7 @@
 // =1 =2 =3  kết cục của lựa chọn ở chặng 1, cộng thêm khi quyết xong chặng 4.
 (function (root) {
   root.WLS.addContent(String.raw`
-@ch_dap1 ht dr 0 bo:nl sau:8
+@ch_dap1 ht dr 0 not:sg bo:nl sau:8
 Con đập lớn nhất lịch sử
 N: Con đập lớn
 Kỹ sư trình bản vẽ một con đập đủ điện cho nửa nước. Thung lũng phía sau nó có 31 ngôi làng, và một quán trà mở từ thời ông nội của kỹ sư trưởng.
@@ -43,7 +43,7 @@ Ngày mở cửa xả
 {A} được mời bấm nút phát điện. Chủ quán trà năm xưa cũng có mặt, mang theo một ấm nước.
 - Dành điện giá rẻ cho dân đã dời đi | bud-3 nd+6 tin+3 | Ấm nước đầu tiên sôi bằng điện của con đập.
 - Dành điện cho nhà máy | gro+6 dn+5 nd-3 | Ba nhà máy mở cửa trong một tháng.
-- Bán điện cho nước láng giềng | bud+6 world+3 tin-2 | Dòng điện đi qua biên giới mà không cần hộ chiếu.
+- Bán điện ra nước ngoài | bud+6 world+3 tin-2 | Dòng điện đi qua đường dây xuất khẩu mà không cần hộ chiếu.
 =1 gro+6 mt-5 | Con đập lớn cho nhiều điện nhất. Phía hạ lưu, cá không còn về.
 =2 gro+3 tin+2 | Hai mươi ngôi làng được giữ lại đã mở nhà nghỉ bên hồ.
 =3 mt+4 nd+3 | Những con đập nhỏ có tổng công suất kém hơn, và không con sông nào bị chặn hẳn.
@@ -83,7 +83,7 @@ Hệ thống tiền số sập bốn giờ. Cả nước đứng trước quầy
 1: Hệ thống dự phòng chưa phải dùng lần nào.
 2: Ngân hàng tư vận hành trơn tru và thu phí đều đặn.
 3: Cách sửa sau sự cố đã được ba nước khác xin học hỏi.
-Tiền số tròn một năm. Quốc hội muốn một đạo luật cố định vai trò của nó, và hỏi ai được bật công tắc khóa ví của một người.
+Tiền số tròn một năm. {QH} muốn một đạo luật cố định vai trò của nó, và hỏi ai được bật công tắc khóa ví của một người.
 - Chỉ tòa án | tin+5 tr+3 vc-3 | Công tắc được đặt trong phòng xử, dưới một lớp kính.
 - Bộ Tài chính, khi khẩn cấp | thn-3 tin-4 inf-2 | Chữ "khẩn cấp" được định nghĩa trong chín trang.
 - Không ai cả | tr+5 thn+3 dn+2 | Công tắc bị tháo. Người thợ giữ lại con ốc.
@@ -170,7 +170,7 @@ Luật mang tên chiếc túi
 1: Tiền đã về ngân khố, và nhà thầu đã về nhà.
 2: Bản án đã tuyên, đúng vào giờ chiếu phim.
 3: Lời khai mới đã khép lại phần khó nhất của vụ án.
-Quốc hội soạn luật bảo vệ người tố giác, dân gọi là "Luật Túi Vải". Doanh nghiệp xin thêm hình phạt cho người tố sai.
+{QH} soạn luật bảo vệ người tố giác, dân gọi là "Luật Túi Vải". Doanh nghiệp xin thêm hình phạt cho người tố sai.
 - Bảo vệ tối đa | thn-6 tin+3 dn-3 | Cửa hàng túi vải trước cổng bộ bán hết trong một ngày.
 - Bảo vệ, kèm phạt nếu cố ý tố sai | thn-3 dn+2 tin+1 | Cả hai phía đều nói mình thắng.
 - Chưa cần luật | qh+4 tin-4 thn+3 | Quầy lễ tân được dặn không nhận đồ không rõ chủ.
@@ -221,7 +221,7 @@ Con tàu đáp xuống, hơi nghiêng. Nó hoạt động tốt và gửi về 6
 =2 all+3 | Con ốc khắc tên học sinh vẫn nằm trên mặt trăng. Có em nay đã thành kỹ sư.
 =3 world+5 | Nước cùng làm ngỏ ý làm chung một cây cầu, lần này bằng một hệ đo lường.
 
-@ch_thudo1 ht dr 0 bo:dp sau:10
+@ch_thudo1 ht dr 0 not:sg bo:dp sau:10
 Một thủ đô chưa có trên bản đồ
 N: Thủ đô mới
 Thủ đô đang lún, kẹt xe và hết chỗ đặt nghĩa trang. Có người đề xuất xây thủ đô mới trên một vùng đất trống. Nơi ấy hiện có 12 con bò.
@@ -264,7 +264,7 @@ Công trình lớn nhất đời {A} đã xong. Người dân hỏi nên đặt 
 =2 gro+2 tl-1 | Nhiều người sống trên chuyến tàu nối hai nửa chính phủ. Trên tàu có cả một câu lạc bộ cờ.
 =3 gi+4 mt+3 | Thủ đô cũ ngừng lún. Nghĩa trang có thêm chỗ, và có cả ghế đá.
 
-@ch_mo1 kt ch 0 bo:nl sau:7
+@ch_mo1 kt ch 0 not:sg bo:nl sau:7
 Thứ đất mà cả thế giới cần
 N: Mỏ dưới cánh đồng
 Dưới một vùng đồng cỏ có mỏ đất hiếm lớn. Thế giới cần nó để làm điện thoại. Người dân ở đó cần đồng cỏ để nuôi cừu.
@@ -438,7 +438,7 @@ Người dân {P} tổ chức cuộc bơi qua sông đầu tiên sau 60 năm. H�
 =2 mt+2 dn+3 | Ba trong mười hai nhà máy nay bán thiết bị lọc nước ra nước ngoài.
 =3 bud-2 tin+3 | Đội vớt rác vẫn còn. Năm ngoái họ chỉ vớt được một chiếc giày.
 
-@ch_cau1 ng dp + rel>35 bo:ng sau:8
+@ch_cau1 ng dp + rel>35 border bo:ng sau:8
 Cây cầu giữa hai nước
 N: Cây cầu hữu nghị
 {F} và {Q} bàn làm chung một công trình: một tuyến nối hai nước, dành cho cả hàng và người. Hai bên đồng ý về mọi thứ trừ cái tên.
@@ -567,7 +567,7 @@ Bảo tàng có hai bức giống hệt nhau. Nhiều người nói họ thích 
 =2 tin-3 | Người sinh viên cuối cùng cũng kể ra. Cuốn sách bán chạy.
 =3 world+3 | Người sinh viên phát hiện ra vụ việc nay đứng đầu phòng phục chế.
 
-@ch_tau1 xh kh - bo:gt sau:2
+@ch_tau1 xh kh - not:sg bo:gt sau:2
 Tài xế tàu hỏa dừng tay
 N: Cuộc đình công
 Tài xế tàu hỏa cả nước đình công. Họ đòi được ngủ đủ bảy tiếng giữa hai ca. Một người kể đã lái tàu qua nhà mình và quên mất đó là nhà mình.
@@ -1001,7 +1001,7 @@ Tập cuối
 =2 tr-3 | Giới làm phim vẫn gửi kịch bản đi duyệt, dù không ai yêu cầu.
 =3 gro+2 all+1 | Dinh thự nay có lượng khách hơn cả bảo tàng quốc gia. Nhân viên làm một cái mái dột giả.
 
-@ch_hienphap1 tp lp 0 not:cn y>1 bo:tp sau:8
+@ch_hienphap1 tp lp 0 not:cn g:pres,parl y>1 bo:tp sau:8
 Viết lại bản hiến pháp
 N: Bản hiến pháp mới
 Bản hiến pháp hiện tại có 212 lần sửa và một trang dán băng keo. Các luật gia đề nghị viết bản mới. Câu hỏi đầu tiên: ai cầm bút?

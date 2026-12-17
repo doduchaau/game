@@ -4,15 +4,26 @@
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const f1 = x => x.toFixed(1).replace('.', ','), sg = x => (x > 0 ? '+' : '−') + f1(Math.abs(x));
   const I = W.icon;
-  let S = null, view = 'ban', results = [], draft = null, msg = '', bad = false, selF = null, selB = 0, range = 48, picking = false, coopR = 'kt', cmp = 'kinhte', selD = null, openD = false, tren = false;
+  let S = null, view = 'ban', results = [], draft = null, msg = '', bad = false, selF = null, selB = 0, range = 48, picking = false, coopR = 'kt', cmp = 'kinhte', selD = null, openD = false, tren = false, timer = null, saveTick = 0;
   const setup = { name: '', address: 'Ngài', country: 'vn', gov: 'pres', start: 'moinoi' };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* trình duyệt chặn lưu: vẫn chơi được, dùng nút Tải bản lưu */ } };
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
-  const valid = s => s && s.v === 3 && Array.isArray(s.brief) && s.brief.every(d => W.lib[d.id]) && Array.isArray(s.min) && W.MIN[s.country] && s.min.length === W.MIN[s.country].length && W.country(s.country) && W.govs[s.gov] && Array.isArray(s.desk) && s.desk.every(d => W.lib[d.id]);
+  const valid = s => s && (s.v === 3 || s.v === 4) && Array.isArray(s.brief) && s.brief.every(d => W.lib[d.id]) && Array.isArray(s.min) && W.MIN[s.country] && s.min.length === W.MIN[s.country].length && W.country(s.country) && W.govs[s.gov] && Array.isArray(s.desk) && s.desk.every(d => W.lib[d.id]);
+  const migrate = s => {
+    if (!s) return s; s.v = 4;
+    for (const f in (s.world || {})) if (s.world[f].gdp === undefined) s.world[f].gdp = Math.round(((W.country(f) && W.country(f).gdp0) || 500) * (f === 'vn' ? 1.3 : 1) * 10) / 10;
+    if (W.ngansachInit) W.ngansachInit(s);
+    if (W.milInit) W.milInit(s);
+    if (W.tradeInit) W.tradeInit(s);
+    if (W.timeInit) W.timeInit(s);
+    if (W.fiscal) W.fiscal(s);
+    return s;
+  };
+  const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
 
   // ---------- Bắt đầu ----------
   function start() {
-    S = null; openD = false; document.body.classList.remove('mo-ct'); const old = load(), keep = valid(old) && !old.over, stale = old && old.v !== 3, M = W.MIN[setup.country];
+    S = null; stopTimer(); openD = false; document.body.classList.remove('mo-ct'); const old = load(), keep = valid(old) && !old.over, stale = old && old.v !== 3 && old.v !== 4, M = W.MIN[setup.country];
     const opt = (list, k) => list.map(([id, n, d]) => `<button class="chon" data-set="${k}:${id}" aria-pressed="${setup[k] === id}"><b>${n}</b><span>${d}</span></button>`).join('');
     tint(setup.country);
     app.innerHTML = `<div class="bia dau-trang">${W.scene(setup.country, 6)}<div class="bia-chu"><h1>Bàn làm việc của nguyên thủ</h1>
@@ -21,7 +32,7 @@
       <section><h2>Bạn là ai?</h2><div class="hang">
         <label>Tên của bạn<input type="text" id="ten" maxlength="30" value="${esc(setup.name)}" placeholder="Ví dụ: Minh An"></label>
         <label>Cách xưng hô<select id="xung">${['Ngài', 'Ông', 'Bà', 'Anh', 'Chị'].map(x => `<option${x === setup.address ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div></section>
-      <section><h2>Chọn quốc gia</h2><div class="luoi nuoc-chon">${W.countries.map(c => `<button class="chon" style="--h:${W.hue(c.id)}" data-set="country:${c.id}" aria-pressed="${setup.country === c.id}">${W.scene(c.id, 3)}<b>${c.name}</b><span>${c.region}. Bán ${c.sell}.</span></button>`).join('')}</div>
+      <section><h2>Chọn quốc gia</h2><div class="luoi nuoc-chon">${W.countries.map(c => `<button class="chon" style="--h:${W.hue(c.id)}" data-set="country:${c.id}" aria-pressed="${setup.country === c.id}">${W.scene(c.id, 3)}<b>${c.name}</b><span>${c.region} · GDP ~${Math.round((c.gdp0 || 500) * (c.id === 'vn' ? 1.3 : 1)).toLocaleString('vi-VN')} tỷ USD. Bán ${c.sell}.</span></button>`).join('')}</div>
         <div class="xembo"><b>${W.country(setup.country).name}: ${M.length} cơ quan dưới quyền bạn</b><p>${M.map(m => `<span>${I(m.roles[0])}${m.name}</span>`).join('')}</p></div></section>
       <section><h2>Chọn thể chế</h2><div class="luoi rong">${opt(Object.entries(W.govs).map(([k, g]) => [k, g.name, g.desc]), 'gov')}</div></section>
       <section><h2>Hoàn cảnh lúc nhậm chức</h2><div class="luoi rong">${opt(Object.entries(W.starts).map(([k, g]) => [k, g.name, g.desc]), 'start')}</div></section>
@@ -47,7 +58,7 @@
   const lv = (w, a, b) => w >= b ? 'nguy' : w >= a ? 'canh' : '';
   function table() {
     const row = (n, v) => `<tr><td>${n}</td><td>${v}</td></tr>`, t = n => `<tr class="tieu"><td colspan="2">${n}</td></tr>`;
-    return `<table class="so">${t('Kinh tế')}${row('Tăng trưởng', f1(S.gro) + '%')}${row('Thất nghiệp', f1(S.une) + '%')}${row(S.def >= 0 ? 'Thâm hụt' : 'Thặng dư', f1(Math.abs(S.def)) + '% GDP')}${row('Lãi suất', f1(S.rate) + '%')}
+    return `<table class="so">${t('Kinh tế')}${row('GDP danh nghĩa', f1(S.gdpNom || 500) + ' tỷ USD')}${row('Ngân khố', f1(S.cash || 0) + ' tỷ USD')}${row('Dự trữ ngoại hối', f1(S.fx || 0) + ' tỷ USD')}${row('Tăng trưởng', f1(S.gro) + '%')}${row('Thất nghiệp', f1(S.une) + '%')}${row(S.def >= 0 ? 'Thâm hụt' : 'Thặng dư', f1(Math.abs(S.def)) + '% GDP')}${row('Lãi suất', f1(S.rate) + '%')}
       ${t('Quyền lực')}${row(S.gov === 'coll' ? 'Ban lãnh đạo' : 'Quốc hội', S.qh.toFixed(0))}${row('Vốn chính trị', S.vc.toFixed(0))}${row('Tham nhũng', S.tn.toFixed(0))}${row('Môi trường', S.mt.toFixed(0))}
       ${t('Lòng dân')}${Object.entries(W.GROUPS).map(([k, n]) => row(n, S.grp[k].toFixed(0))).join('')}</table>`;
   }
@@ -147,52 +158,121 @@
       <details class="tam bang"><summary>Xem bảng số liệu từng tháng</summary><div class="cuon"><table><thead><tr><th>Tháng</th>${cot.map(t => `<th>${t[1]}</th>`).join('')}</tr></thead><tbody>${[...H].reverse().map(h => `<tr><td>${W.date(h.m)}</td>${cot.map(t => `<td>${f1(h[t[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
   };
   V.ngansach = () => {
-    draft = draft || { tax: { ...S.tax }, sp: { ...S.sp }, rate: Math.round(S.rate * 2) / 2 };
-    const sl = (grp, k, [n, lo, hi], step, u) => `<label class="truot"><span>${n}</span><output>${f1(draft[grp][k])}${u}</output><input type="range" data-d="${grp}.${k}" min="${lo}" max="${hi}" step="${step}" value="${draft[grp][k]}"></label>`;
+    W.ngansachInit(S); W.fiscal(S);
+    draft = draft || { tax: { ...S.tax }, sp: { ...S.sp }, defBud: { ...S.defBud }, rate: Math.round(S.rate * 2) / 2 };
+    const g = S.gdpNom || 500, dNeed = W.duytriNeed ? W.duytriNeed(S) : 1.3;
+    const o = (n, b, s, c = '') => `<div class="o"><span>${n}</span><b>${b}</b><small class="${c || 'mo'}">${s}</small></div>`;
+    const nsKpi = () => `${o('GDP danh nghĩa', `${f1(g)} tỷ USD`, `Tăng trưởng ${f1(S.gro)}%/năm`)}${o('Ngân khố quốc gia', `${f1(S.cash)} tỷ USD`, `${f1(S.cash / g * 100)}% GDP`, S.cash < g * .005 ? 'xau' : '')}${o('Dự trữ ngoại hối', `${f1(S.fx)} tỷ USD`, `${f1(S.fx / g * 100)}% GDP`, S.fx < g * .025 ? 'xau' : '')}${o('Thu thuế quan & XNK', `+${f1((S.customsRev || 0) + (S.tradeRev || 0))}% GDP`, `+${f1(((S.customsRev || 0) + (S.tradeRev || 0)) / 100 * g)} tỷ USD/năm`, 'tot')}`;
+    const sl = (grp, k, [n, lo, hi], step, u) => `<label class="truot"><span>${n}</span><output>${f1(draft[grp][k])}${u || `% (${f1(draft[grp][k] / 100 * g)}t)`}</output><input type="range" data-d="${grp}.${k}" min="${lo}" max="${hi}" step="${step}" value="${draft[grp][k]}"></label>`;
+    const dbsl = (k, [n, lo, hi]) => `<label class="truot"><span>${n}</span><output>${f1(draft.defBud[k])}% (${f1(draft.defBud[k] / 100 * g)}t)</output><input type="range" data-db="${k}" min="${lo}" max="${hi}" step="0.1" value="${draft.defBud[k]}"></label>`;
     const sp = Object.entries(W.SPEND).map(([k, t]) => [t[0], S.sp[k]]); sp.push(['Trả lãi', S.intr]); if (S.proj > 0) sp.push(['Dự án và bộ ưu tiên', S.proj]); sp.sort((a, b) => b[1] - a[1]);
-    return `<div class="dau"><h2>Ngân sách nhà nước</h2></div>${note()}<div class="luoi2 deu"><div class="tam"><p class="nho mo">${S.gov === 'coll' ? 'Thay đổi lớn tốn nhiều vốn chính trị.' : 'Thay đổi càng lớn, Quốc hội càng dễ bác.'} Mỗi lần trình tốn một suất lịch.</p>
-      <h3>Thuế</h3>${Object.entries(W.TAXES).map(([k, t]) => sl('tax', k, t, 1, '%')).join('')}<h3>Chi, theo % GDP</h3>${Object.entries(W.SPEND).map(([k, t]) => sl('sp', k, t, .5, '')).join('')}
+    const loans = (S.loans || []).map(l => `<li><small>${l.dir === 'borrow' ? 'Đang vay' : 'Cho vay'} · còn ${l.left} ngày</small><b>${W.country(l.f).name}</b>: ${f1(l.amt)} tỷ USD (${f1(l.rate)}%/năm)</li>`).join('');
+    return `<div class="dau"><h2>Ngân sách nhà nước</h2><p class="dan">Hiển thị song song <b>% GDP</b> và <b>tỷ USD/năm</b>. Phân bổ nội bộ quốc phòng có thể đổi ngay không cần đợi Quốc hội.</p></div>${note()}
+      <div class="kpi" id="ns-kpi">${nsKpi()}</div>
+      <div class="luoi2 deu"><div class="tam"><p class="nho mo">${S.gov === 'coll' ? 'Thay đổi lớn tốn nhiều vốn chính trị.' : 'Thay đổi càng lớn, Quốc hội càng dễ bác.'} Mỗi lần trình ngân sách tổng tốn một suất lịch.</p>
+      <h3>Thuế</h3>${Object.entries(W.TAXES).map(([k, t]) => sl('tax', k, t, 1, '%')).join('')}
+      <h3>Chi, theo % GDP (và tỷ USD/năm)</h3>${Object.entries(W.SPEND).map(([k, t]) => sl('sp', k, t, .5, '')).join('')}
+      <h3>Chi tiết Ngân sách Quốc phòng</h3><p class="nho mo">Mức duy trì tối thiểu cho lực lượng hiện tại: <b>${f1(dNeed)}% GDP</b> (${f1(dNeed / 100 * g)} tỷ USD). Tổng 4 mục tự đồng bộ với mục Quốc phòng.</p>
+      ${Object.entries(W.DEF_BUD).map(([k, t]) => dbsl(k, t)).join('')}
+      <div class="nutg nhon"><button data-a="defbud">Áp dụng phân bổ quốc phòng</button></div>
       ${S.gov === 'coll' ? `<h3>Tiền tệ</h3><label class="truot"><span>Lãi suất</span><output>${f1(draft.rate)}%</output><input type="range" data-d="rate" min="0" max="30" step="0.5" value="${draft.rate}"></label>` : '<p class="nho mo">Lãi suất do ngân hàng trung ương độc lập quyết định.</p>'}
       <div class="tong" id="tong">${budget()}</div><div class="nutg"><button class="chinh" data-a="trinh" ${S.slots < 1 ? 'disabled' : ''}>Trình ngân sách</button><button data-a="datlai">Đặt lại</button></div></div>
-      <div class="cotphai">${W.barChart('Tiền đang đi đâu', '% GDP mỗi năm', sp, Math.max(...sp.map(x => x[1])) * 1.1, '%')}${W.lineChart({ title: 'Nợ công', sub: '% GDP', rows: S.hist.slice(-49), unit: '%', series: [{ k: 'debt', name: 'Nợ công', c: 's1' }] })}</div></div>`;
+      <div class="cotphai">${W.barChart('Tiền đang đi đâu', '% GDP mỗi năm', sp, Math.max(...sp.map(x => x[1])) * 1.1, '%')}${W.lineChart({ title: 'Nợ công', sub: '% GDP', rows: S.hist.slice(-49), unit: '%', series: [{ k: 'debt', name: 'Nợ công', c: 's1' }] })}
+        <div class="tam"><h3>Vay & cho vay song phương</h3>${loans ? `<ul class="nk">${loans}</ul>` : '<p class="nho mo">Chưa có khoản vay song phương nào.</p>'}<div class="nutg nhon"><button data-v="thuongmai">Mở Thị trường & Tín dụng</button></div></div></div></div>`;
   };
   V.thegioi = () => {
     const ids = Object.keys(S.world).sort((a, b) => S.world[b].rel - S.world[a].rel); if (!S.world[selF]) selF = ids[0];
     const w = S.world[selF], c = W.country(selF), fr = W.friends(S, selF), nm = x => W.country(x[0]).name, cw = (S.cd['bo' + selF] || 0) - S.m;
     const dich = S.war && S.war.f === selF, b = (k, n) => { const x = (S.cd[k + selF] || 0) - S.m; return `<button data-ng="${selF}|${k}" ${dich || S.slots < 1 || x > 0 ? 'disabled' : ''}>${n}${x > 0 ? ` (${x} tháng)` : ''}</button>`; };
     return `<div class="dau"><h2>${ids.length} nước còn lại</h2><p class="dan">Các nước tự đổi đường lối, ký kết và tranh cãi với nhau mỗi tháng.</p></div>${tren ? note() : ''}${W.uiWar(S)}${W.uiWars(S)}<div class="luoi2"><div class="dsnuoc">${ids.map(f => { const q = S.world[f]; return `<button class="nuoc" data-f="${f}" aria-pressed="${f === selF}"><b>${W.country(f).name}</b><small>${W.personalities[q.per]}${S.deals.includes(f) ? ', có hiệp định' : ''}${S.minh.includes(f) ? ', đồng minh' : ''}${S.war && S.war.f === f ? ', <i class="xau">đang có chiến tranh</i>' : q.cang >= 40 ? ', <i class="xau">căng thẳng</i>' : ''}</small><em>${q.rel.toFixed(0)}</em><span class="muc"><i class="${q.rel < 35 ? 'nguy' : ''}" style="width:${q.rel}%"></i></span></button>`; }).join('')}</div>
-      <div class="tam chitiet" id="chitiet"><button class="dong-ct" data-a="dongct">‹ Danh sách các nước</button><h2>${c.name}</h2><p class="mo nho">${c.region}. Đối tác ${W.personalities[w.per]}. Bán ${c.sell}, cần ${c.need}.</p>${tren ? '' : note()}
+      <div class="tam chitiet" id="chitiet"><button class="dong-ct" data-a="dongct">‹ Danh sách các nước</button><h2>${c.name}</h2><p class="mo nho">${c.region} · GDP ~${Math.round(w.gdp || c.gdp0 || 500).toLocaleString('vi-VN')} tỷ USD · Đối tác ${W.personalities[w.per]}. Bán ${c.sell}, cần ${c.need}.</p>${tren ? '' : note()}
       <div class="botruong">${meter('Quan hệ', w.rel)}${meter('Kinh tế', w.eco)}${meter('Ổn định', w.stab)}</div><p class="nho">Thân nhất với ${fr.slice(0, 2).map(nm).join(' và ')}. Căng nhất với ${fr.slice(-2).map(nm).join(' và ')}.</p>
-      <h3>Cấp nguyên thủ</h3><div class="nutg">${b('tham', 'Thăm chính thức')}${S.deals.includes(selF) ? '' : b('thuongmai', 'Đề nghị hiệp định')}${b('vien', 'Xin vay ưu đãi')}${b('giup', 'Viện trợ')}</div>
+      <h3>Cấp nguyên thủ</h3><div class="nutg">${b('tham', 'Thăm chính thức')}${S.deals.includes(selF) ? '' : b('thuongmai', 'Đề nghị hiệp định')}${b('vien', 'Xin vay ưu đãi')}${b('giup', 'Viện trợ')}<button data-v="thuongmai">Giao thương & Tín dụng</button></div>
       ${W.uiNuoc(S, selF)}
       <h3>Hợp tác cấp bộ</h3><select id="mang" aria-label="Chọn mảng hợp tác">${Object.entries(W.ROLES).map(([r, n]) => `<option value="${r}" ${r === coopR ? 'selected' : ''}>${n[0]}</option>`).join('')}</select>
       <p class="capbo">${chip(W.leadMin(S.country, coopR))}<span class="mo">làm việc với</span>${chip(W.leadMin(selF, coopR), selF)}</p><div class="goi">${tags(W.coopHints(coopR))}</div><div class="nutg"><button data-coop="${coopR}" ${dich || S.slots < 1 || cw > 0 ? 'disabled' : ''}>${cw > 0 ? `Chờ ${cw} tháng` : 'Đề nghị hợp tác'}</button></div>
       <details><summary>Bộ máy của ${c.name}: ${W.MIN[selF].length} cơ quan</summary><p class="dscq">${W.MIN[selF].map((_, i) => chip(i, selF)).join('')}</p></details></div></div>`;
   };
+  V.thuongmai = () => W.uiThuongMai(S, note());
   V.quansu = () => W.uiQuanSu(S, note());
   V.nhatky = () => `<div class="dau"><h2>Nhật ký cầm quyền</h2></div><div class="tam hep"><ul class="nk">${S.log.slice(0, 200).map(l => `<li><small>${W.date(l.m)}</small>${esc(l.t)}</li>`).join('')}</ul></div>`;
   function budget() {
-    const T = { ...S, tax: draft.tax, sp: draft.sp }; W.fiscal(T);
-    return `Thu ${f1(T.rev)}, chi ${f1(T.spend)}, trả lãi ${f1(T.intr)}.<br><b class="${T.def > 4 ? 'xau' : 'tot'}">${T.def >= 0 ? 'Thâm hụt' : 'Thặng dư'} ${f1(Math.abs(T.def))}% GDP</b> <span class="mo">(hiện tại ${f1(S.def)})</span>`;
+    const T = { ...S, tax: draft.tax, sp: draft.sp, defBud: draft.defBud }; W.fiscal(T); const g = S.gdpNom || 500;
+    return `Thu ${f1(T.rev)}% (${f1(T.rev / 100 * g)} tỷ), chi ${f1(T.spend)}% (${f1(T.spend / 100 * g)} tỷ), lãi ${f1(T.intr)}% (${f1(T.intr / 100 * g)} tỷ).<br><b class="${T.def > 4 ? 'xau' : 'tot'}">${T.def >= 0 ? 'Thâm hụt' : 'Thặng dư'} ${f1(Math.abs(T.def))}% GDP (${f1(Math.abs(T.def) / 100 * g)} tỷ USD/năm)</b> <span class="mo">(hiện tại ${f1(S.def)}%)</span>`;
   }
-  const NAV = { ban: 'Bàn làm việc', quocsach: 'Quốc sách', noicac: 'Nội các', thegioi: 'Thế giới', quansu: 'Quân sự', thongke: 'Thống kê', ngansach: 'Ngân sách', nhatky: 'Nhật ký' };
-  const PHU = ['quansu', 'thongke', 'ngansach', 'nhatky']; // trên điện thoại nằm trong mục Thêm
+  const NAV = { ban: 'Bàn làm việc', quocsach: 'Quốc sách', noicac: 'Nội các', thegioi: 'Thế giới', thuongmai: 'Thị trường', quansu: 'Quân sự', thongke: 'Thống kê', ngansach: 'Ngân sách', nhatky: 'Nhật ký' };
+  const PHU = ['thuongmai', 'quansu', 'thongke', 'ngansach', 'nhatky']; // trên điện thoại nằm trong mục Thêm
+  function tickUI() {
+    if (!S) return;
+    const setT = (sel, txt) => { const n = $(sel); if (n) n.textContent = txt; };
+    setT('#hd-date', `${W.date(S.m)} · Ngày ${S.day || 1}/30`);
+    setT('#nav-date', `${W.date(S.m)} · N${S.day || 1}`);
+    setT('#hd-cash', `${f1(S.cash || 0)}t`);
+    setT('#hd-fx', `${f1(S.fx || 0)}t`);
+    setT('#hd-inf', `${f1(S.inf)}%`);
+    setT('#hd-coup', S.coup.toFixed(0));
+    setT('#hd-appr', `${W.approval(S).toFixed(0)}%`);
+    setT('#hd-vc', S.vc.toFixed(0));
+    if (view === 'thuongmai') {
+      const kpiN = $('#tm-kpi'); if (kpiN) kpiN.innerHTML = W.uiThuongMaiKpi(S);
+      for (const k of Object.keys(W.GOODS || {})) {
+        const mk = S.mkt[k], st = S.stock[k];
+        setT(`#tm-p-${k}`, f1(mk.p));
+        const cEl = $(`#tm-c-${k}`);
+        if (cEl) {
+          const pct = ((mk.p - W.GOODS[k].base) / W.GOODS[k].base) * 100;
+          cEl.className = mk.chg >= 0 ? 'canhb' : 'tot';
+          cEl.textContent = `${mk.chg >= 0 ? '▲' : '▼'} ${f1(Math.abs(mk.chg))}% (${sg(pct)}% so với chuẩn)`;
+        }
+        const sb = $(`#tm-sb-${k}`);
+        if (sb) { sb.className = `ray ${st < 20 ? 'nguy' : st < 38 ? 'canh' : ''}`; const i = sb.firstElementChild; if (i) i.style.width = `${Math.max(2, st)}%`; }
+        setT(`#tm-sv-${k}`, st.toFixed(0));
+      }
+      const fl = $('#tm-flows'); if (fl) fl.outerHTML = W.uiThuongMaiFlow(S);
+    } else if (view === 'ngansach' && $('#ns-kpi')) {
+      const g = S.gdpNom || 500, o = (n, b, s, c = '') => `<div class="o"><span>${n}</span><b>${b}</b><small class="${c || 'mo'}">${s}</small></div>`;
+      $('#ns-kpi').innerHTML = `${o('GDP danh nghĩa', `${f1(g)} tỷ USD`, `Tăng trưởng ${f1(S.gro)}%/năm`)}${o('Ngân khố quốc gia', `${f1(S.cash)} tỷ USD`, `${f1(S.cash / g * 100)}% GDP`, S.cash < g * .005 ? 'xau' : '')}${o('Dự trữ ngoại hối', `${f1(S.fx)} tỷ USD`, `${f1(S.fx / g * 100)}% GDP`, S.fx < g * .025 ? 'xau' : '')}${o('Thu thuế quan & XNK', `+${f1((S.customsRev || 0) + (S.tradeRev || 0))}% GDP`, `+${f1(((S.customsRev || 0) + (S.tradeRev || 0)) / 100 * g)} tỷ USD/năm`, 'tot')}`;
+    }
+  }
+  function syncTimer() {
+    stopTimer();
+    if (!S || S.over || !S.speed || !modal.hidden) return;
+    timer = setInterval(() => {
+      if (!S || S.over || !S.speed || !modal.hidden) { stopTimer(); return; }
+      const r = W.stepDay(S);
+      if (!r || !r.ok) { syncTimer(); return; }
+      if (r.alerts && r.alerts.length) { msg = r.alerts[0].msg; bad = true; }
+      if (S.over) { stopTimer(); save(); render(); ending(); return; }
+      if (r.monthClosed) {
+        if (r.pauseReason) S.speed = 0;
+        syncTimer(); results = []; draft = null; save(); render(); scrollTo(0, 0);
+        if (S.autoPause && r.monthReport) report(r.monthReport);
+        return;
+      }
+      if (r.pauseReason === 'alert') { S.speed = 0; syncTimer(); save(); render(); return; }
+      if (++saveTick % 5 === 0) save();
+      tickUI();
+    }, W.TICK_MS[S.speed] || 1800);
+  }
   function render() {
     if (!S) return start();
+    W.ngansachInit(S); W.tradeInit(S); W.timeInit(S);
     const oldD = $('#chitiet'), sc = oldD ? oldD.scrollTop : 0;
     document.body.classList.toggle('mo-ct', openD && (view === 'noicac' || view === 'thegioi'));
     tint(S.country); W.chartReset(); W.hideTip(); const G = W.govs[S.gov], toVote = G.vote - S.m % G.vote;
-    app.innerHTML = `<div class="khung-app"><nav class="dieuhuong" aria-label="Các trang"><div class="dau-nav">${W.scene(S.country, S.m)}<b>${W.country(S.country).name}</b><small>${W.date(S.m)}</small></div>${Object.entries(NAV).map(([k, n]) => `<button class="${PHU.includes(k) ? 'phu' : ''}" data-v="${k}" ${k === view ? 'aria-current="page"' : ''}>${I(k)}<span>${n}</span>${k === 'ban' && S.desk.length ? `<em>${S.desk.length}</em>` : ''}</button>`).join('')}<button class="nut-them" data-a="them" ${PHU.includes(view) ? 'aria-current="page"' : ''}>${I('them')}<span>Thêm</span></button><div class="duoi"><button data-a="nen">${I('nen')}Đổi nền</button><button data-a="tai">${I('tai')}Tải bản lưu</button><button data-a="vanmoi">${I('moi')}Ván mới</button></div></nav>
-      <div class="than"><header class="thanh"><div><h1>${esc(S.address)} ${esc(S.name)}, ${G.title} ${W.country(S.country).name}</h1><div class="nho">${W.date(S.m)}. ${G.voteName} sau ${toVote} tháng.</div></div>
-      <div class="nhanh" ${view === 'ban' ? 'hidden' : ''}><span class="${S.inf > 16 ? 'xau' : ''}">Lạm phát <b>${f1(S.inf)}%</b></span><span class="${S.coup > 35 ? 'xau' : ''}">Đảo chính <b>${S.coup.toFixed(0)}</b></span><span>Ủng hộ <b>${W.approval(S).toFixed(0)}%</b></span><span>Vốn chính trị <b>${S.vc.toFixed(0)}</b></span></div>
-      <div class="day"><div class="suat" role="img" aria-label="Còn ${S.slots} trên ${W.SLOTS} suất lịch"><span>Lịch</span>${Array.from({ length: W.SLOTS }, (_, i) => i).map(i => `<i class="${i < S.slots ? 'con' : ''}"></i>`).join('')}</div><button class="chinh" data-a="hetthang">Kết thúc tháng</button></div></header>
+    const spds = [[0, '⏸'], [1, '1x'], [2, '2x'], [4, '4x']].map(([v, l]) => `<button data-spd="${v}" aria-pressed="${(S.speed || 0) === v}" title="${v ? `Tốc độ ${v}x` : 'Tạm dừng'}">${l}</button>`).join('');
+    app.innerHTML = `<div class="khung-app"><nav class="dieuhuong" aria-label="Các trang"><div class="dau-nav">${W.scene(S.country, S.m)}<b>${W.country(S.country).name}</b><small id="nav-date">${W.date(S.m)} · N${S.day || 1}</small></div>${Object.entries(NAV).map(([k, n]) => `<button class="${PHU.includes(k) ? 'phu' : ''}" data-v="${k}" ${k === view ? 'aria-current="page"' : ''}>${I(k)}<span>${n}</span>${k === 'ban' && S.desk.length ? `<em>${S.desk.length}</em>` : ''}</button>`).join('')}<button class="nut-them" data-a="them" ${PHU.includes(view) ? 'aria-current="page"' : ''}>${I('them')}<span>Thêm</span></button><div class="duoi"><button data-a="nen">${I('nen')}Đổi nền</button><button data-a="tai">${I('tai')}Tải bản lưu</button><button data-a="vanmoi">${I('moi')}Ván mới</button></div></nav>
+      <div class="than"><header class="thanh"><div><h1>${esc(S.address)} ${esc(S.name)}, ${G.title} ${W.country(S.country).name}</h1><div class="nho"><span id="hd-date">${W.date(S.m)} · Ngày ${S.day || 1}/30</span> · ${G.voteName} sau ${toVote} tháng. · Ngân khố <b id="hd-cash">${f1(S.cash || 0)}t</b> · Ngoại hối <b id="hd-fx">${f1(S.fx || 0)}t</b></div></div>
+      <div class="nhanh" ${view === 'ban' ? 'hidden' : ''}><span class="${S.inf > 16 ? 'xau' : ''}">Lạm phát <b id="hd-inf">${f1(S.inf)}%</b></span><span class="${S.coup > 35 ? 'xau' : ''}">Đảo chính <b id="hd-coup">${S.coup.toFixed(0)}</b></span><span>Ủng hộ <b id="hd-appr">${W.approval(S).toFixed(0)}%</b></span><span>Vốn chính trị <b id="hd-vc">${S.vc.toFixed(0)}</b></span></div>
+      <div class="day"><div class="suat" role="img" aria-label="Còn ${S.slots} trên ${W.SLOTS} suất lịch"><span>Lịch</span>${Array.from({ length: W.SLOTS }, (_, i) => i).map(i => `<i class="${i < S.slots ? 'con' : ''}"></i>`).join('')}</div><div class="tocdo" role="group" aria-label="Tốc độ thời gian thực">${spds}<button data-a="autopause" aria-pressed="${!!S.autoPause}" title="Tự dừng khi sang tháng hoặc có cảnh báo">Tự dừng</button></div><button class="chinh" data-a="hetthang">Qua tháng</button></div></header>
       <main>${V[view]()}</main></div></div>`;
     const d = $('#chitiet'); if (d) d.scrollTop = msg ? 0 : sc; msg = ''; bad = false; tren = false;
+    syncTimer();
   }
 
   // ---------- Hộp thoại ----------
-  const show = h => { modal.innerHTML = h; modal.hidden = false; const b = modal.querySelector('button'); if (b) b.focus({ preventScroll: true }); };
-  const hide = () => { modal.hidden = true; modal.innerHTML = ''; };
+  const show = h => { modal.innerHTML = h; modal.hidden = false; stopTimer(); const b = modal.querySelector('button'); if (b) b.focus({ preventScroll: true }); };
+  const hide = () => { modal.hidden = true; modal.innerHTML = ''; syncTimer(); };
   function report(r) {
     const d = (n, k, good) => { const x = r.after[k] - r.before[k]; return `<tr><td>${n}</td><td>${f1(r.after[k])} <span class="lech ${(x > 0) === good ? 'tot' : 'xau'}">${Math.abs(x) < .05 ? '' : sg(x)}</span></td></tr>`; };
     show(`<div class="hop baocao" role="dialog" aria-modal="true"><div class="bia">${W.scene(S.country, S.m)}<div class="bia-chu"><p>Báo cáo đầu tháng</p><h2>${W.date(S.m)}</h2></div></div>
@@ -229,14 +309,14 @@
     nen: () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('wls-nen', t); } catch (e) { /* không lưu được thì thôi */ } },
     tra: () => after(W.minCmd(S, selB, 'tra')),
     chonnguoi: () => { picking = !picking; keepScroll(render); },
-    tieptuc: () => { S = load(); W.milInit(S); results = []; draft = null; render(); if (S.over) ending(); },
+    tieptuc: () => { S = migrate(load()); results = []; draft = null; render(); if (S.over) ending(); },
     nhamchuc: () => {
       keepForm(); if (!setup.name.trim()) { msg = 'Hãy nhập tên của bạn trước khi nhậm chức.'; start(); $('#ten').focus(); return; }
       S = W.newGame({ ...setup, name: setup.name.trim(), seed: Math.floor(Math.random() * 2 ** 31) }); results = []; draft = null; view = 'ban'; openD = false; selB = 0; selF = null; save(); render(); scrollTo(0, 0);
     },
     nap: () => {
       keepForm(); const i = document.createElement('input'); i.type = 'file'; i.accept = '.json';
-      i.onchange = async () => { try { const s = JSON.parse(await i.files[0].text()); if (!valid(s)) throw 0; S = s; W.milInit(S); results = []; draft = null; save(); render(); if (S.over) ending(); } catch (e) { msg = 'Tệp này không phải bản lưu hợp lệ của trò chơi.'; start(); } };
+      i.onchange = async () => { try { const s = JSON.parse(await i.files[0].text()); if (!valid(s)) throw 0; S = migrate(s); results = []; draft = null; save(); render(); if (S.over) ending(); } catch (e) { msg = 'Tệp này không phải bản lưu hợp lệ của trò chơi.'; start(); } };
       i.click();
     },
     tai: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `van-choi-${S.country}-thang-${S.m}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); },
@@ -245,15 +325,17 @@
     dong: hide, xem: hide,
     dongct: () => { openD = false; keepScroll(render); mark(); },
     them: () => show(`<div class="hop" role="dialog" aria-modal="true" aria-label="Thêm"><div class="thembang">${PHU.map(k => `<button data-v="${k}">${I(k)}${NAV[k]}</button>`).join('')}<hr><button data-a="nen">${I('nen')}Đổi nền sáng, tối</button><button data-a="tai">${I('tai')}Tải bản lưu</button><button data-a="vanmoi">${I('moi')}Ván mới</button><hr><button data-a="dong">${I('dong')}Đóng</button></div></div>`),
-    trinh: () => { const r = W.setPolicy(S, draft.tax, draft.sp, S.gov === 'coll' ? draft.rate : undefined); if (!r) msg = 'Chưa có gì thay đổi để trình.'; if (r && r.ok) draft = null; after(r); },
+    trinh: () => { const r = W.setPolicy(S, draft.tax, draft.sp, S.gov === 'coll' ? draft.rate : undefined, draft.defBud); if (!r) msg = 'Chưa có gì thay đổi để trình.'; if (r && r.ok) draft = null; after(r); },
+    defbud: () => { if (!draft || !draft.defBud) return; const r = W.setDefBud(S, draft.defBud); if (r && r.ok) draft = null; after(r); },
     datlai: () => { draft = null; render(); },
+    autopause: () => { if (!S) return; S.autoPause = !S.autoPause; save(); keepScroll(render); },
     hetthang: () => { if (S.over) return ending(); const r = W.endMonth(S); results = []; draft = null; view = 'ban'; openD = false; picking = false; save(); render(); scrollTo(0, 0); if (S.over) ending(); else report(r); },
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.a) A[d.a]();
     else if (d.set) { keepForm(); const [k, v] = d.set.split(':'); setup[k] = v; const y = scrollY; start(); scrollTo(0, y); const n = document.querySelector(`[data-set="${d.set}"]`); if (n) n.focus({ preventScroll: true }); }
-    else if (d.v) { go(d.v); const n = $(`.dieuhuong [data-v=${d.v}]`); if (n) n.focus({ preventScroll: true }); }
+    else if (d.v) { if (d.v === 'thuongmai' && view === 'thegioi' && selF && W.tmCmd) W.tmCmd(S, 'pickPartner', selF); go(d.v); const n = $(`.dieuhuong [data-v=${d.v}]`); if (n) n.focus({ preventScroll: true }); }
     else if (d.bo) { selB = +d.bo; picking = false; if (view !== 'noicac') go('noicac', true); else { openD = small(); keepScroll(render); toDetail(); if (openD) mark(); } }
     else if (d.f) { selF = d.f; openD = small(); keepScroll(render); toDetail(); if (openD) mark(); }
     else if (d.range !== undefined) { range = +d.range; keepScroll(render); }
@@ -274,16 +356,47 @@
       hide(); tren = ['warAct', 'setThe', 'declare', 'danh'].includes(fn); const r = W[fn](S, ...a); if (fn === 'declare' && r && r.ok) { openD = false; after(r); scrollTo(0, 0); } else after(r);
       if (fn === 'chonVk') { const n = $('.vukhi [aria-pressed=true]'); if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest', inline: 'center' }); } }
     }
+    else if (d.spd !== undefined) { if (S) { S.speed = +d.spd; save(); keepScroll(render); } }
+    else if (d.tm) { const [fn, ...a] = d.tm.split('|'), r = W.tmCmd(S, fn, ...a); if (fn === 'pickGood') keepScroll(render); else after(r); }
     else if (d.duan) after(W.startProject(S, d.duan));
     else if (d.ng) { const [f, k] = d.ng.split('|'); after(W.diplo(S, f, k)); }
   });
-  document.addEventListener('change', e => { if (e.target.id === 'mang') { coopR = e.target.value; keepScroll(render); $('#mang').focus({ preventScroll: true }); } });
-  document.addEventListener('input', e => {
-    const k = e.target.dataset.d; if (!k || !draft) return; const v = +e.target.value;
-    if (k === 'rate') draft.rate = v; else { const [a, b] = k.split('.'); draft[a][b] = v; }
-    e.target.previousElementSibling.textContent = f1(v) + (k.startsWith('sp') ? '' : '%'); $('#tong').innerHTML = budget();
+  document.addEventListener('change', e => {
+    if (e.target.id === 'mang') { coopR = e.target.value; keepScroll(render); $('#mang').focus({ preventScroll: true }); }
+    else if (e.target.id === 'tm-good') { W.tmCmd(S, 'pickGood', e.target.value); keepScroll(render); }
+    else if (e.target.id === 'tm-partner') { W.tmCmd(S, 'pickPartner', e.target.value); keepScroll(render); }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) hide(); });
+  document.addEventListener('input', e => {
+    const tk = e.target.dataset.tmtar;
+    if (tk) { const v = +e.target.value; e.target.previousElementSibling.textContent = `${v}%`; if (S) { W.setTariff(S, tk, v); save(); tickUI(); } return; }
+    const dk = e.target.dataset.db;
+    if (dk && draft && draft.defBud) {
+      const v = +e.target.value; draft.defBud[dk] = v; const g = S.gdpNom || 500;
+      e.target.previousElementSibling.textContent = `${f1(v)}% (${f1(v / 100 * g)}t)`;
+      const tot = Math.round(Object.values(draft.defBud).reduce((a, b) => a + b, 0) * 100) / 100;
+      draft.sp.qp = Math.max(W.SPEND.qp[1], Math.min(W.SPEND.qp[2], tot));
+      const spIn = document.querySelector('[data-d="sp.qp"]');
+      if (spIn) { spIn.value = draft.sp.qp; spIn.previousElementSibling.textContent = `${f1(draft.sp.qp)}% (${f1(draft.sp.qp / 100 * g)}t)`; }
+      $('#tong').innerHTML = budget(); return;
+    }
+    const k = e.target.dataset.d; if (!k || !draft) return; const v = +e.target.value, g = S.gdpNom || 500;
+    if (k === 'rate') draft.rate = v; else { const [a, b] = k.split('.'); draft[a][b] = v; }
+    e.target.previousElementSibling.textContent = f1(v) + (k.startsWith('sp') ? `% (${f1(v / 100 * g)}t)` : '%');
+    if (k === 'sp.qp' && draft.defBud && W.syncDefBud) {
+      W.syncDefBud({ defBud: draft.defBud }, v);
+      for (const x in draft.defBud) {
+        const el = document.querySelector(`[data-db="${x}"]`);
+        if (el) { el.value = draft.defBud[x]; el.previousElementSibling.textContent = `${f1(draft.defBud[x])}% (${f1(draft.defBud[x] / 100 * g)}t)`; }
+      }
+    }
+    $('#tong').innerHTML = budget();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) hide();
+    else if (e.code === 'Space' && S && !S.over && modal.hidden && !/INPUT|SELECT|TEXTAREA|BUTTON/.test((document.activeElement || {}).tagName)) {
+      e.preventDefault(); S.speed = S.speed ? 0 : 1; save(); keepScroll(render);
+    }
+  });
   modal.addEventListener('click', e => { if (e.target === modal && modal.querySelector('.thembang')) hide(); });
   start();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { /* không có thì chỉ mất chế độ ngoại tuyến */ });

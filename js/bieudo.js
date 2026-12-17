@@ -11,7 +11,7 @@
   P.tai = 'M12 3v12M7 10l5 5 5-5M4 20h16'; P.moi = 'M20 11a8 8 0 1 0-2 6M20 4v7h-7';
   Object.assign(P, { quansu: P.qp, lq: 'M5 14h14a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6zM7 14v-4h7v4M14 11h8M7 17h.01M12 17h.01M17 17h.01', hq: 'M3 15h18l-3 5H6zM7 15v-5h8l2 5M11 10V4M11 5h4', kq: 'M12 2v20M12 8 3 14v2l9-3 9 3v-2zM12 18l-4 3M12 18l4 3', pk: 'M12 21V9M8 21h8M12 9l5-5M5 13a8 8 0 0 1 1-8M9 11a4 4 0 0 1 0-4', tm: 'M9 9h6v6H9zM9 9 5 5M15 9l4-4M9 15l-4 4M15 15l4 4M3 5h4M17 5h4M3 19h4M17 19h4' });
   P.them = 'M5 12h.01M12 12h.01M19 12h.01M5 11.5v1M12 11.5v1M19 11.5v1'; P.dong = 'M6 6l12 12M18 6L6 18';
-  P.thegioi = P.ng; P.quocsach = 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z';
+  P.thegioi = P.ng; P.thuongmai = 'M3 7h18l-1.5 11h-15zM7 7V5a5 5 0 0 1 10 0v2M9 12h6'; P.quocsach = 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z';
   W.icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
   const f1 = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ','), fx = (x, u) => (u === 'đ' ? x.toFixed(0) : f1(x) + (u || '')).replace('-', '−');
   W.fmt = fx;

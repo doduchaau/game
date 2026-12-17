@@ -153,7 +153,7 @@ B: Các em cần tiền thuê nhà tháng này.
 - Giao cho {B2} | une-3 ld+3 dn+3 tr-1 | Một nửa học viên có việc trước ngày tốt nghiệp.
 - Giao cho doanh nghiệp tự dạy | bud+3 dn+4 ld-3 ba-4 bb-4 | Môn đầu tiên là lịch sử công ty.
 
-@bb_cuakhau an hg 0 bo:ca vs:kt
+@bb_cuakhau an hg 0 hasborder bo:ca vs:kt
 Cửa khẩu chậm hay cửa khẩu hở
 {B1} muốn soi từng xe tải. {B2} có một đoàn xe dài 30 cây số đang chờ, chở đầy xoài.
 A: Tháng trước, dưới lớp xoài có thứ không phải xoài.

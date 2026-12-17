@@ -219,7 +219,7 @@ Một nửa nội các đã mệt, nửa còn lại đang nhìn vào ghế của
 - Chia ghế cho mọi phe | qh+10 vc+4 thn+5 gro-3 | Ai cũng có ghế. Không ai có cùng kế hoạch.
 - Giữ người cũ, đổi mục tiêu | vc-2 tin-2 qd+2 | Những gương mặt cũ đọc một bài phát biểu mới.
 
-@ds_thatbaibophieu ct kh - qh<45 not:vn,cn bo:tt
+@ds_thatbaibophieu ct kh - qh<45 not:vn,cn g:pres,parl bo:tt
 Kiến nghị lật đổ chính phủ
 Phe đối lập đã đủ chữ ký để đưa kiến nghị bất tín nhiệm. Bỏ phiếu sau bốn ngày. Trên giấy, {A} thiếu sáu phiếu.
 - Nhượng bộ chính sách để lấy sáu phiếu | qh+10 vc-8 bud-6 | Sáu phiếu đến. Mỗi phiếu có một cái giá viết tay.
@@ -245,7 +245,7 @@ Một thời kỳ đen tối của {Q} chưa bao giờ được nói đến. Nh�
 Đạo luật chia đôi cả nước
 Một dự luật về quyền của các nhóm thiểu số được đưa lên sau mười năm. Các cuộc thăm dò cho 49 và 48. Tòa nhà nào cũng có hai loại biểu ngữ.
 - Ký và tự mình bảo vệ nó | tr+9 tl+3 gi-7 nd-5 world+3 tin+1 | Một số đám cưới diễn ra ngay trong đêm.
-- Để Quốc hội bỏ phiếu tự do | vc-2 tr+2 gi-2 tin+2 | Mười một tiếng tranh luận. Có người khóc ở cả hai phía.
+- Để {QH} bỏ phiếu tự do | vc-2 tr+2 gi-2 tin+2 | Mười một tiếng tranh luận. Có người khóc ở cả hai phía.
 - Hoãn vô thời hạn | gi+4 tr-8 vc+2 world-2 | Các biểu ngữ được cuộn lại, và cất ở chỗ dễ lấy.
 
 @ds_toaantoicao tp nh 0 bo:tp
@@ -253,7 +253,7 @@ Ba ghế trống ở tòa án tối cao
 Ba thẩm phán cùng nghỉ hưu. Người được chọn sẽ ngồi đó hai mươi năm, lâu hơn {A} rất nhiều.
 - Chọn người giỏi nhất, không hỏi quan điểm | tin+7 vc-5 thn-3 qh-2 | Phán quyết đầu tiên của họ chống lại chính phủ.
 - Chọn người trung thành | vc+9 tin-7 thn+4 | Tòa án trở nên rất dễ đoán.
-- Để Quốc hội và giới luật sư cùng chọn | qh+6 tin+3 vc-3 | Bảy tháng tranh cãi cho ba chiếc ghế.
+- Để {QH} và giới luật sư cùng chọn | qh+6 tin+3 vc-3 | Bảy tháng tranh cãi cho ba chiếc ghế.
 
 @ds_chongthamnhungcao tp dt - thn>35 bo:tt
 Hồ sơ có tên người thân cận nhất
@@ -313,9 +313,9 @@ Chưa ai nhận trách nhiệm. Đám đông ở quảng trường đã chọn x
 - Trao quyền đặc biệt cho an ninh | gi+6 qd+3 tr-5 tin-3 | Trạm kiểm soát mọc lên. Không phải cái nào cũng được dỡ đi.
 - Đến hiện trường ngay trong đêm | all+4 tin+2 vc-4 | Một người lính cứu hỏa quên mất phải chào. {A} bắt tay ông ấy trước.
 
-@ds_nguoitinan ng lt - near stab<55 bo:ng
+@ds_nguoitinan ng lt - border stab<55 bo:ng
 Hai trăm nghìn người ở cửa khẩu
-Biến động ở {F} đẩy một dòng người khổng lồ đến biên giới. Trời lạnh. Các nước khác đang nhìn xem {Q} làm gì để quyết định mình sẽ làm gì.
+Biến động ở {F} đẩy một dòng người khổng lồ đến biên giới. Đêm xuống, hàng trăm nghìn người đứng chờ ngoài hàng rào. Các nước khác đang nhìn xem {Q} làm gì để quyết định mình sẽ làm gì.
 - Mở cửa và lập khu tiếp nhận quốc gia | bud-9 world+8 gi-4 nd-4 tr+4 #nhap_cu | Bà con vùng biên mang chăn ra trước cả chính phủ.
 - Nhận một phần, đòi các nước chia sẻ | bud-4 world+3 rel+2 vc-4 | Cuộc họp về tỷ lệ kéo dài hơn đoạn đường họ đã đi.
 - Đóng cửa khẩu | world-7 gi+4 tr-6 rel-5 | Hàng rào cao thêm. Một tấm ảnh đi vòng quanh thế giới.

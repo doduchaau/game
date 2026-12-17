@@ -21,11 +21,11 @@ Cây cầu đưa hàng tiếp tế cho ta, và có thể đưa xe tăng của {F
 
 @ct_tuongke an nh 0 war bo:qp
 Hai kế hoạch, hai vị tướng
-Một người muốn tổng phản công ngay trong tháng này. Người kia muốn chờ mùa đông bào mòn {F}. Cả hai đã tranh luận bốn giờ liền. Giờ họ im lặng, chờ lệnh của {A}.
+Một người muốn tổng phản công ngay trong tháng này. Người kia muốn chờ thời gian và thiếu hụt tiếp tế bào mòn {F}. Cả hai đã tranh luận bốn giờ liền. Giờ họ im lặng, chờ lệnh của {A}.
 - Chọn phản công | tran+14 kho-6 met+5 qd+3 | Cuộc tấn công bắt đầu lúc 4 giờ 50 sáng.
 -- 42 | tran-12 kho-9 met+8 qd-6 | Mũi tấn công sa lầy ở cây số mười chín.
-- Chọn chờ đợi | tran-2 kho+4 met+3 sang+6 | Mùa đông đến. Nó không đứng về phía ai.
-- Bắt hai người soạn chung một kế hoạch | tran+5 sang+3 vc-4 met+2 | Kế hoạch chung có mũi phản công của người này và mùa đông của người kia.
+- Chọn chờ đợi | tran-2 kho+4 met+3 sang+6 | Thời gian trôi chậm. Thiếu tiếp tế không đứng về phía ai.
+- Bắt hai người soạn chung một kế hoạch | tran+5 sang+3 vc-4 met+2 | Kế hoạch chung có mũi phản công của người này và bài toán tiếp tế của người kia.
 
 @ct_tubinh an lt 0 war bo:qp
 Bốn nghìn tù binh
@@ -103,7 +103,7 @@ Bốn mươi hãng tin muốn vào vùng chiến sự. Họ sẽ kể câu chuy�
 Một đêm không có tiếng súng
 Đêm lễ lớn nhất năm. Ở một đoạn chiến hào, lính hai bên tự ngừng bắn và ném kẹo cho nhau. Bộ chỉ huy hỏi nên làm gì.
 - Đề nghị {F} ngừng bắn chính thức ba ngày | met-9 world+5 all+3 tran-2 | Ba ngày. Có người đá bóng. Không ai nhớ tỷ số.
-- Làm ngơ | met-3 qd+2 | Báo cáo hôm đó ghi: "Tình hình yên tĩnh, có tuyết".
+- Làm ngơ | met-3 qd+2 | Báo cáo hôm đó ghi: "Tình hình yên tĩnh".
 - Kỷ luật đơn vị | qd-6 tran+2 tr-3 | Đoạn chiến hào nổ súng lại đúng nửa đêm.
 
 @ct_congnghemoi an qs 0 war bo:kc
@@ -133,7 +133,7 @@ Chiếc cặp màu đen
 Các tướng đề nghị được tự quyết dùng vũ khí hạt nhân nếu mất liên lạc với {A}. Họ nói đó là thủ tục. Bản dự thảo chỉ dài một trang.
 - Từ chối, chỉ mình {A} được ra lệnh | tin+4 qd-4 world+3 | Chiếc cặp vẫn đi theo {A}, kể cả khi đi khám răng.
 - Đồng ý, cần ba chữ ký | qd+4 sang+4 tin-3 | Ba người đó không được đi chung một chuyến bay.
-- Cất đầu đạn xa tên lửa | world+6 sang-5 tr+4 qd-3 | Khoảng cách là 200 cây số. Ai cũng ngủ ngon hơn một chút.
+- Cất đầu đạn xa tên lửa | world+6 sang-5 tr+4 qd-3 | Đầu đạn nằm ở kho riêng, cách xa bệ phóng. Ai cũng ngủ ngon hơn một chút.
 
 @ct_sauhatnhan ng kh - q bo:ng
 Thế giới sau vụ phóng
@@ -212,7 +212,7 @@ Máy bay quân sự của {F} vừa vào sâu không phận {Q} 90 cây số. Ph
 Giữa {Q} và {F} có một chiếc điện thoại đỏ, lắp từ 20 năm trước. Căng thẳng đang tăng. Không ai chắc nó còn hoạt động.
 - Nhấc máy gọi trước | cang-25 rel+8 vc-3 qd-2 | Nó còn hoạt động. Đầu bên kia bắt máy sau một hồi chuông.
 - Đề nghị lập vùng không bay và không tập trận | cang-15 rel+3 sang-4 | Hai bên lùi lại đúng số cây số bằng nhau, đo ba lần.
-- Không gọi, chuyển thêm quân ra biên giới | cang+18 sang+7 qd+3 world-2 | Bên kia cũng đếm được số xe.
+- Không gọi, đưa các đơn vị tuyến đầu vào trạng thái trực chiến | cang+18 sang+7 qd+3 world-2 | Bên kia cũng đếm được số đơn vị trực chiến.
 
 @ct_tintinhbao an dt - cang>60 bo:ca
 Báo cáo có dấu đỏ
